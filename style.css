@@ -62,10 +62,6 @@ legend { margin-bottom: 8px; font-weight: 700; }
 .panel { margin-top: 14px; scroll-margin-top: 16px; }
 .panel :last-child { margin-bottom: 0; }
 .highlight { background: var(--yellow); }
-.reading-grid.expanded { display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; }
-.explanation { background: var(--sage); }
-.explanation dt { font-weight: 750; }
-.explanation dd { margin-left: 0; }
 .chain, .timeline { padding-left: 1.4em; }
 .chain li + li, .timeline li + li { margin-top: 5px; }
 .source-line { margin-top: 12px; }
@@ -81,6 +77,25 @@ select { display: block; max-width: 100%; margin: 5px 0 16px; }
 @media (max-width: 680px) {
   .wrap { width: calc(100% - 32px); }
   #screen { padding-top: 22px; }
-  .welcome, .grid, .reading-grid.expanded { grid-template-columns: 1fr; }
   .role-grid label, .grid a, .panel { padding: 15px; }
+}
+
+.article-term {
+  display: inline; min-height: 0; padding: .05em .24em; border: 0;
+  border-radius: .22em; background: #d7eafa; color: #174a69;
+  font-weight: 750; line-height: inherit; text-underline-offset: .16em;
+}
+.article-term:hover, .article-term:focus-visible { background: #bedcf4; text-decoration: underline; }
+.term-note {
+  position: fixed; inset: auto; margin: 0; width: min(290px, calc(100vw - 24px));
+  box-sizing: border-box; padding: 18px 38px 16px 19px; max-height: calc(100dvh - 24px);
+  overflow: auto; background: #fff0b8; color: var(--ink);
+  border: 1px solid #d4b965; border-radius: 3px 3px 12px 3px; box-shadow: 0 6px 16px #332b1529;
+}
+.term-note h3 { margin: 0 0 5px; }
+.term-note p { margin: 0; }
+.term-close {
+  position: absolute; top: 4px; right: 4px; display: grid; place-items: center;
+  min-width: 32px; min-height: 32px; padding: 0; border: 0;
+  background: transparent; color: var(--ink); font-size: 22px;
 }

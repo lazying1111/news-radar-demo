@@ -1,5 +1,5 @@
 import { firebaseConfig } from "./firebase-config.js";
-import { topics } from "./topics.js";
+import { topics } from "./topics.js?v=term-notes-1";
 
 const params = new URLSearchParams(location.search);
 const legacy = { "#topics": "topics", "#story": "story", "#questions": "story" };
@@ -115,31 +115,62 @@ function showTopics() {
   }));
 }
 
+function showArticleTerms() {
+  const note = pick("#term-note");
+  const words = Object.keys(topic.terms).sort((a, b) => b.length - a.length);
+  const pieces = topic.copy.split(new RegExp("(" + words.join("|") + ")", "g"));
+  let activeTerm = null;
+
+  function positionNote() {
+    if (!activeTerm || !note.matches(":popover-open")) return;
+    const rect = activeTerm.getBoundingClientRect();
+    const margin = 12;
+    const below = rect.bottom + 8;
+    const above = rect.top - note.offsetHeight - 8;
+    const bottomLimit = document.documentElement.clientHeight - note.offsetHeight - margin;
+    const rightLimit = document.documentElement.clientWidth - note.offsetWidth - margin;
+    note.style.left = Math.max(margin, Math.min(rect.left, rightLimit)) + "px";
+    note.style.top = Math.max(margin, below <= bottomLimit ? below : Math.min(above, bottomLimit)) + "px";
+  }
+
+  const nodes = pieces.map(piece => {
+    if (!Object.hasOwn(topic.terms, piece)) return document.createTextNode(piece);
+    const trigger = element("button", piece);
+    trigger.type = "button";
+    trigger.className = "article-term";
+    trigger.setAttribute("popovertarget", "term-note");
+    trigger.setAttribute("popovertargetaction", "show");
+    trigger.addEventListener("click", event => {
+      if (activeTerm === trigger && note.matches(":popover-open")) {
+        event.preventDefault();
+        note.hidePopover();
+        return;
+      }
+      activeTerm = trigger;
+      fill("#term", piece);
+      fill("#meaning", topic.terms[piece]);
+      requestAnimationFrame(positionNote);
+    });
+    return trigger;
+  });
+  pick("#story-copy").replaceChildren(...nodes);
+  addEventListener("resize", positionNote);
+  addEventListener("scroll", positionNote, { passive: true });
+}
+
 function showStory() {
   document.title = topic.title + "｜新聞雷達";
   pick("#edit-identity").href = href("identity", topic.id);
   fill("#story-title", topic.title);
   list("#cause", topic.cause);
   list("#dates", topic.dates);
-  fill("#story-copy", topic.copy);
+  showArticleTerms();
   pick("#original").href = topic.url;
-  fill("#term", topic.term);
-  fill("#meaning", topic.meaning);
   fill("#impact-role", role + "視角");
   fill("#impact-text", roleEffects[role]);
   fill("#myth-title", topic.myth);
   fill("#myth-copy", topic.correction);
   if (location.hash === "#myths") pick("#myth").open = true;
-  const explanation = pick("#explanation");
-  const trigger = pick("#explain");
-  function setExplanation(open) {
-    explanation.hidden = !open;
-    trigger.setAttribute("aria-expanded", String(open));
-    pick("#story-reading").classList.toggle("expanded", open);
-    (open ? pick("#close-explanation") : trigger).focus();
-  }
-  trigger.addEventListener("click", () => setExplanation(explanation.hidden));
-  pick("#close-explanation").addEventListener("click", () => setExplanation(false));
   const question = pick("#question");
   question.addEventListener("input", () => {
     fill("#answer", "");

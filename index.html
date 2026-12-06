@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f6f2e7">
 <title>新聞雷達｜三人行</title>
-<link rel="stylesheet" href="./style.css?v=sketch-1">
-<script type="module" src="./app.js?v=sketch-1"></script>
+<link rel="stylesheet" href="./style.css?v=term-notes-1">
+<script type="module" src="./app.js?v=term-notes-1"></script>
 </head>
 <body>
 <header class="wrap mast">
@@ -67,16 +67,16 @@
       <ol id="cause" class="chain"></ol>
       <ol id="dates" class="timeline"></ol>
     </section>
-    <div class="reading-grid" id="story-reading">
+    <div>
       <section class="panel" id="article-copy">
         <h2>新聞內文</h2>
         <p id="story-copy"></p>
-        <button class="quiet" id="explain" type="button" aria-expanded="false" aria-controls="explanation">解釋專有名詞</button>
         <p class="source-line"><a id="original" target="_blank" rel="noopener noreferrer">閱讀原始報導 ↗</a></p>
       </section>
-      <aside class="panel explanation" id="explanation" hidden>
-        <div class="split"><h2>名詞解釋</h2><button class="quiet" id="close-explanation" type="button">關閉</button></div>
-        <dl><dt id="term"></dt><dd id="meaning"></dd></dl>
+      <aside class="term-note" id="term-note" popover aria-labelledby="term">
+        <button class="term-close" type="button" popovertarget="term-note" popovertargetaction="hide" aria-label="關閉名詞解釋">×</button>
+        <h3 id="term"></h3>
+        <p id="meaning"></p>
       </aside>
     </div>
     <section class="panel highlight" id="impact"><h2>相關影響</h2><p id="impact-role" class="eyebrow"></p><p id="impact-text"></p></section>
