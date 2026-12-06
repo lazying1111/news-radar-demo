@@ -34,7 +34,7 @@ service cloud.firestore {
         && request.resource.data.text.size() <= 500
         && request.resource.data.parentId is string
         && (request.resource.data.parentId == ''
-          || (request.resource.data.parentId.matches('^[a-zA-Z0-9]{20})
+          || (request.resource.data.parentId.matches('^[a-zA-Z0-9]{20}$')
             && get(commentPath(request.resource.data.parentId)).data.parentId == ''))
         && request.resource.data.createdAt == request.time
         && request.resource.data.likeCount == 0;
