@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f6f2e7">
 <title>新聞雷達｜三人行</title>
-<link rel="stylesheet" href="./style.css?v=term-notes-1">
-<script type="module" src="./app.js?v=term-notes-1"></script>
+<link rel="stylesheet" href="./style.css?v=discussion-1">
+<script type="module" src="./app.js?v=discussion-1"></script>
 </head>
 <body>
 <header class="wrap mast">
@@ -53,25 +53,30 @@
 <template id="topics">
   <section class="topics">
     <h1>專題</h1>
-    <p>從三篇真實報導理解客運駕駛人力荒。</p>
+    <p>從三個議題讀懂新聞脈絡。</p>
     <div class="grid" id="topic-grid"></div>
   </section>
 </template>
 <template id="story">
   <article class="story">
     <nav class="breadcrumbs" aria-label="新聞頁導覽"><a href="?page=topics">← 返回專題</a><a id="edit-identity" href="?page=identity">切換閱讀身分</a></nav>
-    <p class="eyebrow">理解包 · 客運駕駛人力荒</p>
+    <p class="eyebrow" id="story-category"></p>
     <h1 id="story-title"></h1>
-    <section class="panel" id="timeline">
-      <h2>因果心智圖與時間線</h2>
-      <ol id="cause" class="chain"></ol>
-      <ol id="dates" class="timeline"></ol>
+    <section class="panel diagrams">
+      <figure aria-labelledby="cause-title">
+        <figcaption><h2 id="cause-title">因果心智圖</h2></figcaption>
+        <div class="cause-map" id="cause"></div>
+      </figure>
+      <figure id="timeline" aria-labelledby="timeline-title">
+        <figcaption><h2 id="timeline-title">事件時間線</h2></figcaption>
+        <ol class="timeline-chart" id="dates"></ol>
+      </figure>
     </section>
     <div>
       <section class="panel" id="article-copy">
         <h2>新聞內文</h2>
         <p id="story-copy"></p>
-        <p class="source-line"><a id="original" target="_blank" rel="noopener noreferrer">閱讀原始報導 ↗</a></p>
+        <ul class="source-line" id="original"></ul>
       </section>
       <aside class="term-note" id="term-note" popover aria-labelledby="term">
         <button class="term-close" type="button" popovertarget="term-note" popovertargetaction="hide" aria-label="關閉名詞解釋">×</button>
@@ -83,16 +88,15 @@
     <section class="panel" id="myths"><h2>常見誤解</h2><details id="myth"><summary id="myth-title"></summary><p id="myth-copy"></p></details></section>
     <section class="panel highlight" id="questions">
       <h2>留言區</h2>
-      <p>先查看議題資料中的示範解說，仍有疑問時再送出給編輯示範。</p>
-      <form id="question-form">
-        <label for="question">你的疑問</label>
-        <textarea id="question" required maxlength="500" rows="3" placeholder="請勿填入姓名、電話等個人資料"></textarea>
-        <div class="actions"><button type="button" id="ask">查看示範解說</button><button type="submit" class="quiet">提交未解疑問</button></div>
-        <p id="answer" role="status"></p>
-        <p id="feedback" role="status"></p>
+      <p id="comment-mode" class="muted"></p>
+      <form id="comment-form">
+        <div id="reply-target" hidden><span></span> <button type="button" class="quiet">取消回覆</button></div>
+        <label for="comment-text">留言</label>
+        <textarea id="comment-text" required maxlength="500" rows="3" placeholder="寫下你的留言"></textarea>
+        <button type="submit">送出</button>
+        <p id="comment-status" role="status"></p>
       </form>
-      <p id="mode" class="muted"></p>
-      <h3>我的提問紀錄</h3><ul id="question-list"></ul>
+      <div id="discussion"></div>
     </section>
   </article>
 </template>

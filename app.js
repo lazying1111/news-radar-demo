@@ -1,5 +1,6 @@
 import { firebaseConfig } from "./firebase-config.js";
-import { topics } from "./topics.js?v=term-notes-1";
+import { topics } from "./topics.js?v=discussion-1";
+import { startDiscussion, firestoreDiscussion } from "./discussion.js?v=discussion-1";
 
 const params = new URLSearchParams(location.search);
 const legacy = { "#topics": "topics", "#story": "story", "#questions": "story" };
@@ -10,19 +11,10 @@ const topic = topics.find(item => item.id === params.get("topic")) || topics[0];
 const pick = selector => document.querySelector(selector);
 const screen = pick("#screen");
 const roles = ["一般讀者", "學生", "上班族", "家長"];
-const roleEffects = {
-  "一般讀者": "班距較長的路線若少一班車，等候時間可能明顯增加。實際影響取決於替代交通與各路線的班次。",
-  "學生": "早晨班次延誤可能讓通勤學生趕不上第一堂課。通學路線較少的地區，替代方案也可能較少。",
-  "上班族": "尖峰減班可能拉長候車時間，連帶影響轉乘與到班時間。實際影響會隨路線與上班時段變動。",
-  "家長": "如果接送仰賴公車，誤點可能壓縮接送時間。可先確認孩子上下學時段有哪些替代路線。"
-};
 const questionKey = "news-radar-questions-v1";
 let role = readRole();
 let local = readQuestions();
-let remote = [];
-let account = null;
-let cloud = null;
-let cloudUnsubscribe = () => {};
+let discussion;
 
 function isGuest() {
   try { return sessionStorage.getItem("news-radar-entry") === "guest"; }
@@ -81,9 +73,7 @@ function fill(selector, text) {
   pick(selector).textContent = text;
 }
 
-function list(selector, entries) {
-  pick(selector).replaceChildren(...entries.map(entry => element("li", entry)));
-}
+
 
 function isForTopic(item, id) {
   const recordedTopic = item.id?.split("_")[0];
@@ -110,7 +100,7 @@ function showTopics() {
   pick("#topic-grid").replaceChildren(...topics.map(article => {
     const link = element("a", "");
     link.href = href("story", article.id);
-    link.append(element("small", "聯合報陽光行動 · " + article.date), element("strong", article.title), element("span", "閱讀理解包 →"));
+    link.append(element("small", article.category + " · " + article.date), element("strong", article.title), element("span", "閱讀理解包 →"));
     return link;
   }));
 }
@@ -162,72 +152,44 @@ function showStory() {
   document.title = topic.title + "｜新聞雷達";
   pick("#edit-identity").href = href("identity", topic.id);
   fill("#story-title", topic.title);
-  list("#cause", topic.cause);
-  list("#dates", topic.dates);
+  fill("#story-category", topic.category + " · 理解包");
+  showDiagrams();
   showArticleTerms();
-  pick("#original").href = topic.url;
+  for (const [title, url] of topic.sources) {
+    const link = element("a", title + " ↗");
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    const row = element("li", "");
+    row.append(link);
+    pick("#original").append(row);
+  }
   fill("#impact-role", role + "視角");
-  fill("#impact-text", roleEffects[role]);
+  fill("#impact-text", topic.impacts[role]);
   fill("#myth-title", topic.myth);
   fill("#myth-copy", topic.correction);
   if (location.hash === "#myths") pick("#myth").open = true;
-  const question = pick("#question");
-  question.addEventListener("input", () => {
-    fill("#answer", "");
-    fill("#feedback", "");
-  });
-  pick("#ask").addEventListener("click", () => {
-    if (!question.value.trim()) {
-      fill("#answer", "請先輸入你的疑問。");
-      question.focus();
-      return;
-    }
-    if (topic.keywords.test(question.value)) {
-      fill("#answer", "資料解說（示範）｜" + topic.correction + " 若這段沒有回答你的問題，可提交未解疑問。");
-    } else {
-      fill("#answer", "此議題包尚無可直接對照的解說。你可以提交未解疑問。");
-    }
-  });
-  pick("#question-form").addEventListener("submit", submitQuestion);
-  renderQuestions();
+  discussion = startDiscussion(topic);
 }
 
-async function submitQuestion(event) {
-  event.preventDefault();
-  const field = pick("#question");
-  const question = field.value.trim();
-  if (!question) {
-    fill("#feedback", "請先輸入你的疑問。");
-    return;
+function showDiagrams() {
+  const map = pick("#cause");
+  for (const sequence of topic.cause) {
+    const lane = element("ol", "");
+    lane.className = "cause-lane";
+    for (const step of sequence) {
+      const item = element("li", "");
+      item.append(element("span", step));
+      lane.append(item);
+    }
+    map.append(lane);
   }
-  const id = topic.id + "_" + crypto.randomUUID();
-  const item = { id, question, role: role === "一般讀者" ? "" : role, createdAt: Date.now() };
-  const button = event.submitter;
-  button.disabled = true;
-  try {
-    if (account) await cloud.save(account.uid, item);
-    else saveLocal([item, ...local]);
-    field.value = "";
-    fill("#answer", "");
-    fill("#feedback", "已儲存提問。");
-    renderQuestions();
-  } catch {
-    fill("#feedback", "這次儲存沒有成功，請稍後再試。");
-  } finally {
-    button.disabled = false;
+  const timeline = pick("#dates");
+  for (const [date, description] of topic.dates) {
+    const milestone = element("li", "");
+    milestone.append(element("b", date), element("p", description));
+    timeline.append(milestone);
   }
-}
-
-function renderQuestions() {
-  if (page !== "story") return;
-  fill("#mode", account ? "Google 帳戶模式 · 只顯示你的雲端提問" : "訪客模式 · 提問儲存在這個瀏覽器");
-  const records = (account ? remote : local).filter(item => isForTopic(item, topic.id));
-  pick("#question-list").replaceChildren(...(records.length ? records.map(item => {
-    const row = element("li", "");
-    row.append(element("strong", item.question), element("div", item.status || "已收到"));
-    if (item.reply) row.append(element("p", item.reply));
-    return row;
-  }) : [element("li", "這篇新聞還沒有提問。")]));
 }
 
 function showEditor() {
@@ -235,7 +197,7 @@ function showEditor() {
   selector.replaceChildren(...topics.map(article => new Option(article.title, article.id)));
   selector.value = topic.id;
   selector.addEventListener("change", () => location.assign(href("editor", selector.value)));
-  fill("#common", topic.common);
+  fill("#common", topic.example);
   pick("#review-myth").href = href("story", topic.id, "#myths");
   renderEditor();
 }
@@ -286,12 +248,6 @@ async function connect() {
     const firebase = app.initializeApp(firebaseConfig);
     const session = auth.getAuth(firebase);
     const db = firestore.getFirestore(firebase);
-    const collection = uid => firestore.collection(db, "readers", uid, "questions");
-    cloud = {
-      save(uid, { id, ...item }) {
-        return firestore.setDoc(firestore.doc(collection(uid), id), item);
-      }
-    };
     if (google) {
       google.disabled = false;
       google.addEventListener("click", async () => {
@@ -316,25 +272,10 @@ async function connect() {
       }
     });
     auth.onAuthStateChanged(session, user => {
-      cloudUnsubscribe();
-      account = isGuest() ? null : user;
-      remote = [];
       logout.hidden = !user;
       fill("#account-status", user ? "Google 帳戶已登入" : "");
       if (google && user) google.textContent = "使用已登入的 Google 帳戶 →";
-      renderQuestions();
-      if (!account || page !== "story") return;
-      cloudUnsubscribe = firestore.onSnapshot(
-        firestore.query(collection(user.uid), firestore.orderBy("createdAt", "desc")),
-        snapshot => {
-          if (account?.uid !== user.uid) return;
-          remote = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id }));
-          renderQuestions();
-        },
-        () => {
-          if (account?.uid === user.uid) fill("#feedback", "目前無法讀取雲端提問。");
-        }
-      );
+      discussion?.connect(firestoreDiscussion(firestore, db, topic.id, user && !isGuest() ? user.uid : null));
     });
   } catch {
     if (google) fill("#login-feedback", "Google 登入暫時無法使用，仍可使用訪客入口。");

@@ -16,5 +16,46 @@ service cloud.firestore {
         && request.resource.data.createdAt is int;
       allow delete: if isOwner();
     }
+    match /discussions/{topic}/comments/{id} {
+      function knownTopic() {
+        return topic in ['drivers', 'marine-debris', 'food-waste'];
+      }
+      function commentPath(commentId) {
+        return /databases/$(database)/documents/discussions/$(topic)/comments/$(commentId);
+      }
+      function ownLike() {
+        return /databases/$(database)/documents/discussions/$(topic)/comments/$(id)/likes/$(request.auth.uid);
+      }
+      allow get, list: if knownTopic();
+      allow create: if knownTopic() && request.auth != null
+        && request.resource.data.keys().hasOnly(['text', 'parentId', 'createdAt', 'likeCount'])
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 500
+        && request.resource.data.parentId is string
+        && (request.resource.data.parentId == ''
+          || (request.resource.data.parentId.matches('^[a-zA-Z0-9]{20})
+            && get(commentPath(request.resource.data.parentId)).data.parentId == ''))
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.likeCount == 0;
+      allow update: if knownTopic() && request.auth != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeCount'])
+        && request.resource.data.likeCount is int
+        && request.resource.data.likeCount >= 0
+        && ((!exists(ownLike()) && existsAfter(ownLike())
+          && request.resource.data.likeCount == resource.data.likeCount + 1)
+          || (exists(ownLike()) && !existsAfter(ownLike())
+          && request.resource.data.likeCount == resource.data.likeCount - 1));
+      match /likes/{uid} {
+        function owner() {
+          return knownTopic() && request.auth != null && request.auth.uid == uid;
+        }
+        allow get: if owner();
+        allow create: if owner() && request.resource.data.keys().size() == 0
+          && getAfter(commentPath(id)).data.likeCount == get(commentPath(id)).data.likeCount + 1;
+        allow delete: if owner()
+          && getAfter(commentPath(id)).data.likeCount == get(commentPath(id)).data.likeCount - 1;
+      }
+    }
   }
 }

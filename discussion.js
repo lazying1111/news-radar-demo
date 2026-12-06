@@ -1,0 +1,197 @@
+const rootKey = "news-radar-discussion-v1";
+
+function node(tag, text, className) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  if (className) el.className = className;
+  return el;
+}
+
+export function startDiscussion(topic) {
+  const list = document.querySelector("#discussion");
+  const form = document.querySelector("#comment-form");
+  const input = form.querySelector("textarea");
+  const submit = form.querySelector("button");
+  const status = document.querySelector("#comment-status");
+  const replyTo = document.querySelector("#reply-target");
+  const key = rootKey + ":" + topic.id;
+  const seed = { id: "sample", text: topic.example, parentId: "", likeCount: 0, sample: true };
+  let stored;
+  try {
+    stored = JSON.parse(localStorage.getItem(key) || "{}");
+  } catch {
+    stored = {};
+  }
+  let entries = Array.isArray(stored.entries) ? stored.entries : [];
+  let likes = new Set(Array.isArray(stored.likes) ? stored.likes : []);
+  let remote = [];
+  let chosen = null;
+  let cloud = null;
+  let stop = () => {};
+
+  function persist(nextEntries, nextLikes) {
+    localStorage.setItem(key, JSON.stringify({ entries: nextEntries, likes: Array.from(nextLikes) }));
+    entries = nextEntries;
+    likes = nextLikes;
+  }
+
+  function choose(entry) {
+    chosen = entry;
+    replyTo.hidden = !entry;
+    replyTo.querySelector("span").textContent = entry ? "回覆：" + entry.text.slice(0, 46) : "";
+    input.placeholder = entry ? "寫下你的回覆" : "寫下你的留言";
+    if (entry) input.focus();
+  }
+
+  replyTo.querySelector("button").addEventListener("click", () => choose(null));
+
+  function card(entry, thread) {
+    const article = node("article", "", entry.parentId ? "comment reply" : "comment");
+    article.id = "comment-" + entry.id;
+    const localEntry = entry.sample || entry.local;
+    const active = localEntry ? likes.has(entry.id) : Boolean(entry.liked);
+    const name = entry.sample ? "示範留言" : localEntry ? "訪客 · 此瀏覽器" : "讀者";
+    const like = node("button", (active ? "♥" : "♡") + " " + (entry.likeCount || 0), "quiet");
+    const reply = node("button", "回覆", "quiet");
+    like.type = reply.type = "button";
+    like.setAttribute("aria-label", active ? "取消讚" : "按讚");
+    like.setAttribute("aria-pressed", String(active));
+    like.addEventListener("click", async () => {
+      like.disabled = true;
+      try {
+        if (!localEntry && !cloud) throw new Error("login");
+        if (localEntry) {
+          const next = new Set(likes);
+          if (next.has(entry.id)) next.delete(entry.id);
+          else next.add(entry.id);
+          const updated = entries.map(comment => comment.id === entry.id
+            ? { ...comment, likeCount: comment.likeCount + (active ? -1 : 1) }
+            : comment);
+          persist(updated, next);
+          render();
+        } else await cloud.toggle(entry.id);
+      } catch {
+        status.textContent = cloud || localEntry ? "目前無法更新按讚，請稍後再試。" : "請先從首頁登入 Google，即可對公開留言按讚。";
+      } finally {
+        like.disabled = false;
+      }
+    });
+    reply.addEventListener("click", () => choose({ ...thread, text: entry.text }));
+    const actions = node("div", "", "comment-actions");
+    actions.append(like, reply);
+    article.append(node("b", name, "comment-name"), node("p", entry.text), actions);
+    if (entry.aiReply) {
+      const ai = node("aside", "", "ai-reply");
+      ai.append(node("b", "AI 回覆 · Claude"), node("p", entry.aiReply));
+      article.append(ai);
+    }
+    return article;
+  }
+
+  function render() {
+    const all = [{ ...seed, likeCount: Number(likes.has(seed.id)) }, ...entries, ...remote];
+    const ids = new Set(all.map(entry => entry.id));
+    const roots = all.filter(entry => !entry.parentId || !ids.has(entry.parentId));
+    const children = new Map();
+    for (const entry of all) {
+      if (!entry.parentId) continue;
+      if (!children.has(entry.parentId)) children.set(entry.parentId, []);
+      children.get(entry.parentId).push(entry);
+    }
+    const groups = roots.map(entry => {
+      const group = node("div", "", "thread");
+      group.append(card(entry, entry));
+      for (const reply of children.get(entry.id) || []) group.append(card(reply, entry));
+      return group;
+    });
+    list.replaceChildren(...groups);
+    document.querySelector("#comment-mode").textContent = cloud
+      ? "登入後的新留言會公開顯示。請勿填寫個人資料。"
+      : "訪客留言儲存在此瀏覽器。登入後可加入公開討論。";
+  }
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const text = input.value.trim();
+    if (!text) return;
+    const parent = chosen;
+    submit.disabled = true;
+    try {
+      const payload = { text, parentId: parent?.id || "", likeCount: 0 };
+      if (cloud && !parent?.local && !parent?.sample) {
+        await cloud.post(payload);
+      } else {
+        persist([...entries, { ...payload, id: crypto.randomUUID(), local: true }], likes);
+      }
+      input.value = "";
+      choose(null);
+      status.textContent = parent ? "已送出回覆。" : "已發布留言。";
+    } catch {
+      status.textContent = "目前無法發布，請稍後再試。";
+    } finally {
+      submit.disabled = false;
+    }
+  });
+
+  render();
+  return {
+    connect(reader) {
+      stop();
+      cloud = reader.writer;
+      stop = reader.subscribe(records => {
+        remote = records;
+        render();
+      }, () => {
+        status.textContent = "公開留言目前無法載入。";
+      });
+      render();
+    }
+  };
+}
+
+export function firestoreDiscussion(firestore, db, topicId, uid) {
+  const { collection, doc, query, orderBy, limit, onSnapshot, getDoc, addDoc, runTransaction, serverTimestamp } = firestore;
+  const comments = collection(db, "discussions", topicId, "comments");
+  const marker = ref => doc(ref, "likes", uid);
+  return {
+    writer: uid ? {
+      post(payload) {
+        return addDoc(comments, { ...payload, createdAt: serverTimestamp() });
+      },
+      toggle(id) {
+        const ref = doc(comments, id);
+        const like = marker(ref);
+        return runTransaction(db, async tx => {
+          const existing = await tx.get(ref);
+          const vote = await tx.get(like);
+          if (!existing.exists()) throw new Error("Missing comment");
+          const current = existing.data().likeCount;
+          if (vote.exists()) tx.delete(like);
+          else tx.set(like, {});
+          tx.update(ref, { likeCount: current + (vote.exists() ? -1 : 1) });
+        });
+      }
+    } : null,
+    subscribe(update, error) {
+      let generation = 0;
+      let stopped = false;
+      const unbind = onSnapshot(query(comments, orderBy("createdAt", "desc"), limit(80)), async snapshot => {
+        const current = ++generation;
+        try {
+          const records = await Promise.all(snapshot.docs.map(async item => ({
+            ...item.data(),
+            id: item.id,
+            liked: uid ? (await getDoc(marker(item.ref))).exists() : false
+          })));
+          if (!stopped && current === generation) update(records);
+        } catch (cause) {
+          if (!stopped && current === generation) error(cause);
+        }
+      }, error);
+      return () => {
+        stopped = true;
+        unbind();
+      };
+    }
+  };
+}
