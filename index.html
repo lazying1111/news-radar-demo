@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f6f2e7">
+<title>新聞雷達｜三人行</title>
+<link rel="stylesheet" href="./style.css">
+<script src="./app.js" type="module"></script>
+<header class="wrap mast">
+  <a class="brand" href="./">◉ 新聞雷達</a>
+  <nav aria-label="頁面導覽"><a href="#topics">議題專題</a><a href="#questions">我的提問</a></nav>
+  <button id="login" class="quiet" hidden>使用 Google 登入</button>
+</header>
+<main class="wrap">
+  <section class="hero" aria-labelledby="title">
+    <div class="intro">
+      <p class="eyebrow">三人行 · 永續智慧創新黑客松</p>
+      <h1 id="title">這則新聞，<br>和我<span>有什麼關係？</span></h1>
+      <p>從事件脈絡讀懂新聞，換個身分看見它如何影響生活。還有疑問，就寫下來。</p>
+      <a class="button" href="#topics">開始閱讀 <span aria-hidden="true">↗</span></a>
+    </div>
+    <div class="poster" aria-hidden="true">
+      <div class="stamp">三人行<br>新聞專題</div>
+      <div class="poster-title">等一班<br><em>公車。</em></div>
+      <div class="route"><i></i><i></i><i></i></div>
+      <div class="poster-foot"><span>公共運輸</span><span>TAIWAN</span></div>
+    </div>
+  </section>
+  <section id="topics" class="topics">
+    <p class="eyebrow">議題專題</p>
+    <h2>公車少了，誰受影響？</h2>
+    <p>從新竹開學日的兩班公車出發，看看駕駛短缺如何改變日常通勤。</p>
+    <div class="grid">
+      <a href="#timeline"><small>事件起點</small><strong>開學日，公車沒來</strong><span>看時間線 ↘</span></a>
+      <a href="#impact"><small>生活情境</small><strong>換個身分讀新聞</strong><span>看生活影響 ↘</span></a>
+      <a href="#faq"><small>常見疑問</small><strong>只要加薪就夠嗎？</strong><span>看議題問答 ↘</span></a>
+    </div>
+  </section>
+  <article id="story" class="story">
+    <p class="eyebrow">理解包 · 客運駕駛人力荒</p>
+    <h2>為什麼等不到公車？</h2>
+    <p class="lede">聯合報 2025 年專題指出，公車駕駛總人數十年來減少約一成。當駕駛缺勤又找不到備援，原本排定的班次就可能發不出去。<a href="#sources">查看來源</a></p>
+    <p class="muted">資料期間 2025/05/26–27 · 歷史專題，非即時公車資訊</p>
+    <div class="reading-grid">
+      <section id="timeline" class="panel">
+        <h3>事件時間線</h3>
+        <ol class="timeline">
+          <li><time datetime="2025-02-11">2025/02/11</time>新竹快捷九號開學日首兩班未發車。</li>
+          <li><b>隔週</b>同路線清晨班次再度延誤，晚了 45 分鐘發車。</li>
+          <li><time datetime="2025-05-27">2025/05/26–27</time>聯合報刊出客運駕駛人力荒專題。</li>
+        </ol>
+      </section>
+      <section class="panel">
+        <h3>影響如何傳下去？</h3>
+        <ol class="chain"><li>駕駛短缺、備援不足</li><li>班次可能減少或延誤</li><li>乘客等車的時間增加</li></ol>
+        <details><summary>什麼是脫班？</summary><p>原本排定的車次沒有依排班發車。各路線實際情形可查看業者或地方交通機關公告。</p></details>
+      </section>
+    </div>
+    <section id="impact" class="panel role">
+      <h3>與我有什麼關係？</h3>
+      <label for="role">選一個想了解的身分</label>
+      <select id="role"><option value="">一般讀者</option><option>學生</option><option>上班族</option><option>家長</option></select>
+      <p id="impact-text" aria-live="polite">班距較長的路線少了一班車，等候時間可能明顯增加。實際影響取決於路線與替代交通。</p>
+    </section>
+    <section id="faq" class="panel">
+      <h3>常見疑問</h3>
+      <details><summary>新聞裡還有哪些問題沒有回答？</summary><p>例如「加薪後，有多少班次恢復了？」要回答這個問題，需要同一路線調薪前後的實際發車紀錄，再比對人力和其他政策變動。這是競賽原型中的編輯線索示例。</p><a href="#question-form">寫下我的疑問</a></details>
+      <details><summary>加薪就能解決駕駛荒嗎？</summary><p>薪資可能影響招募。要比較改善成效，也需要看工時、留任情形與實際發車率。現有專題提供不同觀點，可作為後續比較的起點。</p></details>
+      <details><summary>某個班次停開，整條路線也會停駛嗎？</summary><p>單一班次未發車和整條路線停駛是不同情形。路線是否調整，以地方交通機關或業者公告為準。</p></details>
+    </section>
+    <section id="sources" class="sources">
+      <h3>原文與來源</h3>
+      <ul>
+        <li><a href="https://sdgs.udn.com/sdgs/story/124503/8766101">聯合報陽光行動｜全台客運停駛危機 駕駛變老又變少</a></li>
+        <li><a href="https://sdgs.udn.com/sdgs/story/124503/8766139">聯合報陽光行動｜客運缺司機減班營運 業者憂路線會裁光</a></li>
+        <li><a href="https://sdgs.udn.com/sdgs/story/124503/8766118">聯合報陽光行動｜客運人力荒！多管道募新血 轉招女駕駛</a></li>
+      </ul>
+    </section>
+  </article>
+  <section id="questions" class="questions">
+    <div><p class="eyebrow">讀者提問</p><h2>你還想知道什麼？</h2><p>寫下讀完後還沒解開的疑問。請避免填入姓名、電話等個人資料。</p>
+    <p id="mode" class="muted">訪客模式 · 提問儲存在這個瀏覽器</p></div>
+    <div>
+      <form id="question-form">
+        <label for="question">我的疑問</label>
+        <textarea id="question" required maxlength="500" rows="4" placeholder="例如：加薪後，有多少班次恢復了？"></textarea>
+        <button type="submit">儲存提問</button>
+        <p id="feedback" role="status"></p>
+      </form>
+      <h3>我的提問紀錄</h3><ul id="question-list"></ul>
+      <details id="editor-demo"><summary>體驗編輯工作台</summary><div id="editor-list"></div></details>
+    </div>
+  </section>
+</main>
+<footer class="wrap footer"><span>三人行 · 新聞雷達</span><span>2026 競賽展示原型</span></footer>
+</html>

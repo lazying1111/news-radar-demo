@@ -1,0 +1,20 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /readers/{uid}/questions/{id} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+      allow get, list: if isOwner();
+      allow create: if isOwner()
+        && request.resource.data.keys().hasAll(['question', 'role', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['question', 'role', 'createdAt'])
+        && request.resource.data.question is string
+        && request.resource.data.question.size() > 0
+        && request.resource.data.question.size() <= 500
+        && request.resource.data.role in ['', '學生', '上班族', '家長']
+        && request.resource.data.createdAt is int;
+      allow delete: if isOwner();
+    }
+  }
+}
