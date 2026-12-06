@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f6f2e7">
 <title>新聞雷達｜三人行</title>
-<link rel="stylesheet" href="./style.css?v=discussion-2">
+<link rel="stylesheet" href="./style.css?v=botanical-1">
 <script type="module" src="./app.js?v=discussion-2"></script>
 </head>
 <body>
 <header class="wrap mast">
-  <a class="brand" href="./">◉ 新聞雷達</a>
+  <a class="brand" href="./"><span aria-hidden="true">✿</span> 新聞雷達</a>
+  <nav class="mast-nav" aria-label="網站導覽"><a href="?page=topics">專題集</a></nav>
   <span id="account-status" class="muted"></span>
   <button id="logout" class="quiet" hidden>登出</button>
 </header>
@@ -22,6 +23,12 @@
       <p class="eyebrow">三人行 · 永續智慧創新黑客松</p>
       <h1>Who are you?</h1>
       <p>選擇你的入口，開始閱讀或整理讀者提問。</p>
+    <div class="herbarium" aria-hidden="true">
+      <span class="herb herb-sage"><i></i><i></i><i></i><i></i></span>
+      <span class="herb herb-bloom"><i></i><i></i><i></i><i></i><b></b></span>
+      <span class="herb herb-gold"><i></i><i></i><i></i><i></i></span>
+      <span class="ink-star ink-star-a">✦</span><span class="ink-star ink-star-b">✧</span>
+    </div>
     </div>
     <div class="entry-actions">
       <button id="google" type="button">使用 Google 登入 <span aria-hidden="true">↗</span></button>
@@ -52,8 +59,15 @@
 </template>
 <template id="topics">
   <section class="topics">
-    <h1>專題</h1>
-    <p>從三個議題讀懂新聞脈絡。</p>
+    <div class="topic-cover">
+      <div><p class="eyebrow">三人行 · 新聞雷達</p><h1>新聞專題集</h1><p>從三個議題讀懂新聞脈絡。</p></div>
+      <div class="herbarium" aria-hidden="true">
+      <span class="herb herb-sage"><i></i><i></i><i></i><i></i></span>
+      <span class="herb herb-bloom"><i></i><i></i><i></i><i></i><b></b></span>
+      <span class="herb herb-gold"><i></i><i></i><i></i><i></i></span>
+      <span class="ink-star ink-star-a">✦</span><span class="ink-star ink-star-b">✧</span>
+    </div>
+    </div>
     <div class="grid" id="topic-grid"></div>
   </section>
 </template>

@@ -132,3 +132,115 @@ select { display: block; max-width: 100%; margin: 5px 0 16px; }
   .timeline-chart li { padding: 0 0 14px 16px; border-top: 0; border-left: 3px solid #7b9e88; }
   .timeline-chart li::before { top: 5px; left: -9px; }
 }
+/* Botanical notebook */
+:root {
+  --paper: #f8f1e4;
+  --ink: #263d35;
+  --muted: #4f6459;
+  --line: #bec5a9;
+  --light: #fffaf1;
+  --sage: #dce7d0;
+  --yellow: #f8ecc0;
+  --coral: #eea993;
+  --sky: #d1e7eb;
+  --pink: #f3d9d4;
+}
+body {
+  background: radial-gradient(circle, #536c5229 0.8px, transparent 1px) 0 0 / 19px 19px,
+    linear-gradient(135deg, #faf4e8, #eeefdb 70%, #f7ebdd);
+}
+.mast { border-bottom: 2px solid var(--ink); }
+.brand { display: flex; align-items: center; gap: 9px; }
+.brand span {
+  display: grid; place-items: center; width: 35px; aspect-ratio: 1;
+  background: var(--coral); border: 1.5px solid var(--ink); border-radius: 50%;
+  box-shadow: 2px 2px var(--ink); font: 20px/1 serif;
+}
+.mast-nav { margin-left: auto; }
+.mast-nav a { display: inline-block; padding: 5px 13px; background: var(--light); border: 1px solid var(--line); border-radius: 20px; text-decoration: none; }
+#account-status { margin-left: 0; }
+#account-status:empty { display: none; }
+button, .button { border-radius: 10px; }
+button:not(:disabled):hover, .button:hover { filter: brightness(.96); }
+.welcome, .topic-cover {
+  position: relative; border: 2px solid var(--ink); border-radius: 22px 13px 25px 12px;
+  background: var(--light); box-shadow: 7px 8px 0 #263d35; isolation: isolate;
+}
+.welcome { overflow: hidden; grid-template-columns: 1.2fr .85fr; }
+.entry-copy, .topic-cover {
+  background: repeating-linear-gradient(0deg, transparent 0 27px, #6d886421 27px 28px), var(--sage);
+}
+.entry-copy { padding: clamp(25px, 5.4vw, 58px); }
+.entry-copy h1, .topic-cover h1 { text-wrap: balance; }
+.entry-actions { border-left: 2px dashed #bcc5a8; }
+.entry-actions .button, .entry-actions button { min-height: 51px; border: 1.5px solid var(--ink); box-shadow: 3px 3px var(--ink); }
+.entry-actions #guest { background: var(--yellow); }
+.entry-actions a:last-of-type { background: var(--pink); }
+.topic-cover { display: grid; grid-template-columns: 1fr max-content; align-items: center; gap: 20px; padding: 30px 48px; }
+.topic-cover h1 { margin-bottom: 8px; }
+.topic-cover p:last-child { margin-bottom: 0; }
+.herbarium {
+  position: relative; display: block; width: min(100%, 282px); height: 145px; margin: 20px auto 0;
+  pointer-events: none;
+}
+.topic-cover .herbarium { width: 250px; margin: 0; }
+.herb { position: absolute; display: block; width: 4px; height: 105px; bottom: 10px; border-radius: 50%; background: #536d4d; transform-origin: bottom; }
+.herb i { position: absolute; width: 33px; height: 15px; background: var(--leaf, #638658); border-radius: 91% 0 91% 0; box-shadow: inset 0 -2px #334f4533; }
+.herb i:nth-child(odd) { left: 2px; transform: rotate(-25deg); transform-origin: left; }
+.herb i:nth-child(even) { right: 1px; border-radius: 0 91% 0 91%; transform: rotate(25deg); transform-origin: right; }
+.herb i:nth-child(1) { bottom: 19px; }
+.herb i:nth-child(2) { bottom: 41px; }
+.herb i:nth-child(3) { bottom: 62px; }
+.herb i:nth-child(4) { bottom: 80px; }
+.herb-sage { --leaf: #5c8b75; left: 28%; transform: rotate(-21deg); }
+.herb-bloom { --leaf: #598453; left: 51%; transform: rotate(10deg); height: 97px; }
+.herb-bloom i:nth-child(n+3) { display: none; }
+.herb-bloom b {
+  position: absolute; top: -16px; left: -11px; width: 25px; height: 25px; border-radius: 50%;
+  background: #fce0a0; box-shadow: -16px -1px #ee9d82, 15px 2px #ee9d82, -7px -15px #ee9d82, 11px -13px #ee9d82, 0 13px #ee9d82;
+}
+.herb-gold { --leaf: #c69645; left: 69%; height: 93px; transform: rotate(29deg); }
+.herb-gold i { width: 28px; height: 12px; }
+.ink-star { color: #a65b47; position: absolute; font: 25px/1 serif; }
+.ink-star-a { left: 8%; top: 37%; }
+.ink-star-b { right: 3%; top: 24%; }
+.grid { gap: 19px; margin-top: 27px; }
+.grid a, .role-grid label {
+  --card: var(--sage); --mark: #477354; --r: -8deg;
+  position: relative; border: 1.5px solid var(--ink); border-radius: 13px 19px 11px 17px;
+  background: var(--card); box-shadow: 4px 5px var(--ink); transition: transform .18s ease, box-shadow .18s ease;
+}
+.grid a { padding: 50px 18px 18px; grid-template-rows: auto 1fr auto; }
+.grid a:nth-child(2), .role-grid label:nth-child(2) { --card: var(--sky); --mark: #407784; --r: 12deg; }
+.grid a:nth-child(3), .role-grid label:nth-child(3) { --card: var(--yellow); --mark: #a07028; --r: -19deg; }
+.role-grid label:nth-child(4) { --card: var(--pink); }
+.grid a::before {
+  content: ""; position: absolute; top: 13px; left: 20px; width: 28px; height: 16px;
+  border-radius: 92% 5% 92% 5%; transform: rotate(var(--r)); background: var(--mark);
+  box-shadow: 17px 11px 0 -4px var(--mark);
+}
+.grid a:hover, .role-grid label:hover, .role-grid label:has(input:checked) { background: var(--card); transform: translateY(-3px); box-shadow: 4px 8px var(--ink); }
+.role-grid label:has(input:checked) { outline: 2px dashed var(--ink); outline-offset: -6px; }
+.grid a span { font-weight: 750; }
+.panel { border-radius: 8px 15px 12px 16px; box-shadow: 2px 3px #263d3517; }
+.diagrams { border-top: 5px solid #719473; }
+#article-copy { border-top: 5px solid #8ab5c0; }
+#myths { border-top: 5px solid #d39583; }
+#impact { background: #e1ead5; }
+#questions { background: #f6ecd2; }
+.term-note { border-radius: 2px 4px 18px 4px; box-shadow: 4px 6px #66521338; }
+@media (max-width: 680px) {
+  .mast { min-height: 58px; column-gap: 8px; }
+  .brand { font-size: 18px; }
+  .brand span { width: 28px; }
+  .mast-nav a { font-size: 13px; padding: 3px 8px; }
+  .entry-actions { border-left: 0; border-top: 2px dashed #bcc5a8; }
+  .welcome, .topic-cover { box-shadow: 4px 5px var(--ink); }
+  .topic-cover { padding: 23px 14px 23px 19px; gap: 3px; }
+  .topic-cover .herbarium { width: 100px; height: 91px; transform: scale(.65); transform-origin: 43% 88%; }
+  .topic-cover h1 { font-size: clamp(27px, 7vw, 40px); }
+  .topic-cover .eyebrow { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .grid a, .role-grid label { transition: none; }
+}
