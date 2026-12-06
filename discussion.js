@@ -122,6 +122,7 @@ export function startDiscussion(topic) {
         await cloud.post(payload);
       } else {
         persist([...entries, { ...payload, id: crypto.randomUUID(), local: true }], likes);
+        render();
       }
       input.value = "";
       choose(null);

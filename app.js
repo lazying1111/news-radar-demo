@@ -1,6 +1,6 @@
 import { firebaseConfig } from "./firebase-config.js";
-import { topics } from "./topics.js?v=discussion-1";
-import { startDiscussion, firestoreDiscussion } from "./discussion.js?v=discussion-1";
+import { topics } from "./topics.js?v=discussion-2";
+import { startDiscussion, firestoreDiscussion } from "./discussion.js?v=discussion-2";
 
 const params = new URLSearchParams(location.search);
 const legacy = { "#topics": "topics", "#story": "story", "#questions": "story" };
