@@ -279,3 +279,40 @@ button:not(:disabled):hover, .button:hover { filter: brightness(.96); }
   .editor-stats { gap: 7px; font-size: 13px; }
   .editor-stats div { padding: 6px 9px; }
 }
+
+/* Editorial palette inspired by UDN's blue and orange. */
+body:has(.editor) {
+  --paper: #f2f6fa;
+  --ink: #173858;
+  --muted: #476079;
+  --line: #bccfe0;
+  --light: #fff;
+  --sage: #e4effa;
+  --yellow: #fff0df;
+  --sky: #dcecf9;
+  --orange: #f58036;
+  --orange-ink: #963e12;
+  background: radial-gradient(circle, #244d6b25 0.8px, transparent 1px) 0 0 / 19px 19px,
+    linear-gradient(150deg, #f7fafe, #e9f1f8);
+}
+body:has(.editor) .brand span {
+  background: var(--orange);
+  border-radius: 9px;
+}
+.editor .editor-cover {
+  color: #fff;
+  background: linear-gradient(112deg, #133151, #174d7f);
+  border-color: #133151;
+  border-top: 6px solid var(--orange);
+  box-shadow: 4px 5px #163858;
+}
+.editor-cover .eyebrow { color: #ffbb86; }
+.editor-cover select { color: var(--ink); border-color: #a7c6e4; }
+.editor .editor-stats div { border-top: 4px solid #3b6992; }
+.editor .editor-stats div:nth-child(2) { border-top-color: var(--orange); }
+.editor .editor-stats div:nth-child(2) dd { color: var(--orange-ink); }
+.editor .editor-stats div:nth-child(3) { border-top-color: #3976ab; }
+.editor .queue-card[aria-pressed="true"] { border-inline-start: 4px solid var(--orange); }
+.editor .case-context { border-inline-start: 4px solid var(--orange); }
+.editor #editor-form button[type=submit] { background: var(--orange); color: #182b3e; font-weight: 750; }
+.editor :focus-visible, body:has(.editor) .mast :focus-visible { outline-color: var(--orange-ink); }
