@@ -1,96 +1,110 @@
 <!doctype html>
 <html lang="zh-Hant">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f6f2e7">
 <title>新聞雷達｜三人行</title>
 <link rel="stylesheet" href="./style.css">
-<script src="./app.js" type="module"></script>
+<script type="module" src="./app.js"></script>
+</head>
+<body>
 <header class="wrap mast">
   <a class="brand" href="./">◉ 新聞雷達</a>
-  <nav aria-label="頁面導覽"><a href="#topics">議題專題</a><a href="#questions">我的提問</a></nav>
-  <button id="login" class="quiet" hidden>使用 Google 登入</button>
+  <span id="account-status" class="muted"></span>
+  <button id="logout" class="quiet" hidden>登出</button>
 </header>
-<main class="wrap">
-  <section class="hero" aria-labelledby="title">
-    <div class="intro">
+<main id="screen" class="wrap"></main>
+<footer class="wrap footer"><span>三人行 · 新聞雷達</span><span>2026 競賽展示原型</span></footer>
+<template id="entry">
+  <section class="welcome">
+    <div class="entry-copy">
       <p class="eyebrow">三人行 · 永續智慧創新黑客松</p>
-      <h1 id="title">這則新聞，<br>和我<span>有什麼關係？</span></h1>
-      <p>從事件脈絡讀懂新聞，換個身分看見它如何影響生活。還有疑問，就寫下來。</p>
-      <a class="button" href="#topics">開始閱讀 <span aria-hidden="true">↗</span></a>
+      <h1>Who are you?</h1>
+      <p>選擇你的入口，開始閱讀或整理讀者提問。</p>
     </div>
-    <div class="poster" aria-hidden="true">
-      <div class="stamp">三人行<br>新聞專題</div>
-      <div class="poster-title">等一班<br><em>公車。</em></div>
-      <div class="route"><i></i><i></i><i></i></div>
-      <div class="poster-foot"><span>公共運輸</span><span>TAIWAN</span></div>
-    </div>
-  </section>
-  <section id="topics" class="topics">
-    <p class="eyebrow">議題專題</p>
-    <h2>公車少了，誰受影響？</h2>
-    <p>從新竹開學日的兩班公車出發，看看駕駛短缺如何改變日常通勤。</p>
-    <div class="grid">
-      <a href="#timeline"><small>事件起點</small><strong>開學日，公車沒來</strong><span>看時間線 ↘</span></a>
-      <a href="#impact"><small>生活情境</small><strong>換個身分讀新聞</strong><span>看生活影響 ↘</span></a>
-      <a href="#faq"><small>常見疑問</small><strong>只要加薪就夠嗎？</strong><span>看議題問答 ↘</span></a>
+    <div class="entry-actions">
+      <button id="google" type="button">使用 Google 登入 <span aria-hidden="true">↗</span></button>
+      <a id="guest" class="button quiet" href="?page=identity">訪客 <span aria-hidden="true">→</span></a>
+      <a class="button quiet" href="?page=editor">UDN 編輯入口 <span aria-hidden="true">→</span></a>
+      <p class="muted">UDN 編輯入口為競賽示範。</p>
+      <p id="login-feedback" role="status"></p>
     </div>
   </section>
-  <article id="story" class="story">
+</template>
+<template id="identity">
+  <section class="standalone">
+    <p class="eyebrow">選擇閱讀情境</p>
+    <h1>你的身分是？</h1>
+    <p>選擇一種生活情境，閱讀新聞時會看到與這個身分相關的影響。</p>
+    <form id="identity-form">
+      <fieldset><legend>閱讀身分</legend>
+        <div class="role-grid">
+          <label><input type="radio" name="role" value="學生" required>學生</label>
+          <label><input type="radio" name="role" value="上班族">上班族</label>
+          <label><input type="radio" name="role" value="家長">家長</label>
+          <label><input type="radio" name="role" value="一般讀者">一般讀者</label>
+        </div>
+      </fieldset>
+      <div class="actions"><button type="submit">繼續閱讀 →</button><a id="skip-identity" href="?page=topics">略過</a></div>
+    </form>
+  </section>
+</template>
+<template id="topics">
+  <section class="topics">
+    <h1>專題</h1>
+    <p>從三篇真實報導理解客運駕駛人力荒。</p>
+    <div class="grid" id="topic-grid"></div>
+  </section>
+</template>
+<template id="story">
+  <article class="story">
+    <nav class="breadcrumbs" aria-label="新聞頁導覽"><a href="?page=topics">← 返回專題</a><a id="edit-identity" href="?page=identity">切換閱讀身分</a></nav>
     <p class="eyebrow">理解包 · 客運駕駛人力荒</p>
-    <h2>為什麼等不到公車？</h2>
-    <p class="lede">聯合報 2025 年專題指出，公車駕駛總人數十年來減少約一成。當駕駛缺勤又找不到備援，原本排定的班次就可能發不出去。<a href="#sources">查看來源</a></p>
-    <p class="muted">資料期間 2025/05/26–27 · 歷史專題，非即時公車資訊</p>
-    <div class="reading-grid">
-      <section id="timeline" class="panel">
-        <h3>事件時間線</h3>
-        <ol class="timeline">
-          <li><time datetime="2025-02-11">2025/02/11</time>新竹快捷九號開學日首兩班未發車。</li>
-          <li><b>隔週</b>同路線清晨班次再度延誤，晚了 45 分鐘發車。</li>
-          <li><time datetime="2025-05-27">2025/05/26–27</time>聯合報刊出客運駕駛人力荒專題。</li>
-        </ol>
+    <h1 id="story-title"></h1>
+    <section class="panel" id="timeline">
+      <h2>因果心智圖與時間線</h2>
+      <ol id="cause" class="chain"></ol>
+      <ol id="dates" class="timeline"></ol>
+    </section>
+    <div class="reading-grid" id="story-reading">
+      <section class="panel" id="article-copy">
+        <h2>新聞內文</h2>
+        <p id="story-copy"></p>
+        <button class="quiet" id="explain" type="button" aria-expanded="false" aria-controls="explanation">解釋專有名詞</button>
+        <p class="source-line"><a id="original" target="_blank" rel="noopener noreferrer">閱讀原始報導 ↗</a></p>
       </section>
-      <section class="panel">
-        <h3>影響如何傳下去？</h3>
-        <ol class="chain"><li>駕駛短缺、備援不足</li><li>班次可能減少或延誤</li><li>乘客等車的時間增加</li></ol>
-        <details><summary>什麼是脫班？</summary><p>原本排定的車次沒有依排班發車。各路線實際情形可查看業者或地方交通機關公告。</p></details>
-      </section>
+      <aside class="panel explanation" id="explanation" hidden>
+        <div class="split"><h2>名詞解釋</h2><button class="quiet" id="close-explanation" type="button">關閉</button></div>
+        <dl><dt id="term"></dt><dd id="meaning"></dd></dl>
+      </aside>
     </div>
-    <section id="impact" class="panel role">
-      <h3>與我有什麼關係？</h3>
-      <label for="role">選一個想了解的身分</label>
-      <select id="role"><option value="">一般讀者</option><option>學生</option><option>上班族</option><option>家長</option></select>
-      <p id="impact-text" aria-live="polite">班距較長的路線少了一班車，等候時間可能明顯增加。實際影響取決於路線與替代交通。</p>
-    </section>
-    <section id="faq" class="panel">
-      <h3>常見疑問</h3>
-      <details><summary>新聞裡還有哪些問題沒有回答？</summary><p>例如「加薪後，有多少班次恢復了？」要回答這個問題，需要同一路線調薪前後的實際發車紀錄，再比對人力和其他政策變動。這是競賽原型中的編輯線索示例。</p><a href="#question-form">寫下我的疑問</a></details>
-      <details><summary>加薪就能解決駕駛荒嗎？</summary><p>薪資可能影響招募。要比較改善成效，也需要看工時、留任情形與實際發車率。現有專題提供不同觀點，可作為後續比較的起點。</p></details>
-      <details><summary>某個班次停開，整條路線也會停駛嗎？</summary><p>單一班次未發車和整條路線停駛是不同情形。路線是否調整，以地方交通機關或業者公告為準。</p></details>
-    </section>
-    <section id="sources" class="sources">
-      <h3>原文與來源</h3>
-      <ul>
-        <li><a href="https://sdgs.udn.com/sdgs/story/124503/8766101">聯合報陽光行動｜全台客運停駛危機 駕駛變老又變少</a></li>
-        <li><a href="https://sdgs.udn.com/sdgs/story/124503/8766139">聯合報陽光行動｜客運缺司機減班營運 業者憂路線會裁光</a></li>
-        <li><a href="https://sdgs.udn.com/sdgs/story/124503/8766118">聯合報陽光行動｜客運人力荒！多管道募新血 轉招女駕駛</a></li>
-      </ul>
-    </section>
-  </article>
-  <section id="questions" class="questions">
-    <div><p class="eyebrow">讀者提問</p><h2>你還想知道什麼？</h2><p>寫下讀完後還沒解開的疑問。請避免填入姓名、電話等個人資料。</p>
-    <p id="mode" class="muted">訪客模式 · 提問儲存在這個瀏覽器</p></div>
-    <div>
+    <section class="panel highlight" id="impact"><h2>相關影響</h2><p id="impact-role" class="eyebrow"></p><p id="impact-text"></p></section>
+    <section class="panel" id="myths"><h2>常見誤解</h2><details id="myth"><summary id="myth-title"></summary><p id="myth-copy"></p></details></section>
+    <section class="panel highlight" id="questions">
+      <h2>留言區</h2>
+      <p>先查看議題資料中的示範解說，仍有疑問時再送出給編輯示範。</p>
       <form id="question-form">
-        <label for="question">我的疑問</label>
-        <textarea id="question" required maxlength="500" rows="4" placeholder="例如：加薪後，有多少班次恢復了？"></textarea>
-        <button type="submit">儲存提問</button>
+        <label for="question">你的疑問</label>
+        <textarea id="question" required maxlength="500" rows="3" placeholder="請勿填入姓名、電話等個人資料"></textarea>
+        <div class="actions"><button type="button" id="ask">查看示範解說</button><button type="submit" class="quiet">提交未解疑問</button></div>
+        <p id="answer" role="status"></p>
         <p id="feedback" role="status"></p>
       </form>
+      <p id="mode" class="muted"></p>
       <h3>我的提問紀錄</h3><ul id="question-list"></ul>
-      <details id="editor-demo"><summary>體驗編輯工作台</summary><div id="editor-list"></div></details>
-    </div>
+    </section>
+  </article>
+</template>
+<template id="editor">
+  <section class="standalone">
+    <nav class="breadcrumbs" aria-label="編輯端導覽"><a href="./">← 返回入口</a></nav>
+    <p class="eyebrow">UDN 編輯端 · 競賽示範</p>
+    <h1>讀者留言總結</h1>
+    <label for="editor-topic">新聞</label><select id="editor-topic"></select>
+    <section class="panel"><h2>常見留言總結</h2><p id="common"></p><a id="review-myth">對照讀者頁的常見誤解 ↗</a></section>
+    <section class="panel highlight"><h2>未解疑問總結</h2><p class="muted">顯示此瀏覽器的訪客留言供編輯端示範。</p><div id="editor-list"></div></section>
   </section>
-</main>
-<footer class="wrap footer"><span>三人行 · 新聞雷達</span><span>2026 競賽展示原型</span></footer>
+</template>
+</body>
 </html>
