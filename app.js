@@ -1,6 +1,7 @@
+import { openEditor } from "./editor.js?v=editor-1";
 import { firebaseConfig } from "./firebase-config.js";
-import { topics } from "./topics.js?v=discussion-2";
-import { startDiscussion, firestoreDiscussion } from "./discussion.js?v=discussion-2";
+import { topics } from "./topics.js?v=editor-1";
+import { startDiscussion, firestoreDiscussion } from "./discussion.js?v=editor-1";
 
 const params = new URLSearchParams(location.search);
 const legacy = { "#topics": "topics", "#story": "story", "#questions": "story" };
@@ -11,9 +12,8 @@ const topic = topics.find(item => item.id === params.get("topic")) || topics[0];
 const pick = selector => document.querySelector(selector);
 const screen = pick("#screen");
 const roles = ["一般讀者", "學生", "上班族", "家長"];
-const questionKey = "news-radar-questions-v1";
 let role = readRole();
-let local = readQuestions();
+let editorUpdates;
 let discussion;
 
 function isGuest() {
@@ -43,20 +43,6 @@ function setRole(value) {
   }
 }
 
-function readQuestions() {
-  try {
-    const data = JSON.parse(localStorage.getItem(questionKey) || "[]");
-    return Array.isArray(data) ? data : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveLocal(data) {
-  localStorage.setItem(questionKey, JSON.stringify(data));
-  local = data;
-}
-
 function href(destination, article, anchor = "") {
   const query = new URLSearchParams({ page: destination });
   if (article) query.set("topic", article);
@@ -74,11 +60,6 @@ function fill(selector, text) {
 }
 
 
-
-function isForTopic(item, id) {
-  const recordedTopic = item.id?.split("_")[0];
-  return recordedTopic === id || (id === topics[0].id && !topics.some(article => article.id === recordedTopic));
-}
 
 function showIdentity() {
   const form = pick("#identity-form");
@@ -108,7 +89,7 @@ function showTopics() {
 function showArticleTerms() {
   const note = pick("#term-note");
   const words = Object.keys(topic.terms).sort((a, b) => b.length - a.length);
-  const pieces = topic.copy.split(new RegExp("(" + words.join("|") + ")", "g"));
+  const pattern = new RegExp("(" + words.join("|") + ")", "g");
   let activeTerm = null;
 
   function positionNote() {
@@ -123,7 +104,7 @@ function showArticleTerms() {
     note.style.top = Math.max(margin, below <= bottomLimit ? below : Math.min(above, bottomLimit)) + "px";
   }
 
-  const nodes = pieces.map(piece => {
+  function termNode(piece) {
     if (!Object.hasOwn(topic.terms, piece)) return document.createTextNode(piece);
     const trigger = element("button", piece);
     trigger.type = "button";
@@ -142,8 +123,15 @@ function showArticleTerms() {
       requestAnimationFrame(positionNote);
     });
     return trigger;
+  }
+  const chunks = topic.copy.split(/\n+/).map(block => {
+    const heading = block.startsWith("### ");
+    const content = heading ? block.slice(4) : block;
+    const paragraph = element(heading ? "h3" : "p", "");
+    paragraph.append(...content.split(pattern).map(termNode));
+    return paragraph;
   });
-  pick("#story-copy").replaceChildren(...nodes);
+  pick("#story-copy").replaceChildren(...chunks);
   addEventListener("resize", positionNote);
   addEventListener("scroll", positionNote, { passive: true });
 }
@@ -193,38 +181,8 @@ function showDiagrams() {
 }
 
 function showEditor() {
-  const selector = pick("#editor-topic");
-  selector.replaceChildren(...topics.map(article => new Option(article.title, article.id)));
-  selector.value = topic.id;
-  selector.addEventListener("change", () => location.assign(href("editor", selector.value)));
-  fill("#common", topic.example);
-  pick("#review-myth").href = href("story", topic.id, "#myths");
-  renderEditor();
-}
-
-function renderEditor() {
-  const records = local.filter(item => isForTopic(item, topic.id) && !item.reply);
-  const target = pick("#editor-list");
-  target.replaceChildren();
-  if (!records.length) target.append(element("p", "這篇新聞目前沒有待處理的訪客疑問。"));
-  for (const item of records) {
-    const row = element("div", "");
-    row.append(element("p", item.question));
-    const button = element("button", "送出示範回覆");
-    button.type = "button";
-    button.addEventListener("click", () => {
-      try {
-        saveLocal(local.map(other => other.id === item.id
-          ? { ...other, status: "已補充（示範）", reply: "編輯示範回覆：這個問題需要再查對原始報導及主管機關公告。" }
-          : other));
-        renderEditor();
-      } catch {
-        row.append(element("p", "瀏覽器無法儲存示範回覆。"));
-      }
-    });
-    row.append(button);
-    target.append(row);
-  }
+  document.title = "編輯工作台｜新聞雷達";
+  editorUpdates = openEditor(topics, topic);
 }
 
 screen.append(pick("#" + page).content.cloneNode(true));
@@ -271,6 +229,7 @@ async function connect() {
         fill("#account-status", "登出未完成，請再試一次。");
       }
     });
+    if (editorUpdates) firestoreDiscussion(firestore, db, topic.id, null).subscribe(editorUpdates, () => {});
     auth.onAuthStateChanged(session, user => {
       logout.hidden = !user;
       fill("#account-status", user ? "Google 帳戶已登入" : "");

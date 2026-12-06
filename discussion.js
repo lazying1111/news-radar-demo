@@ -1,3 +1,5 @@
+import { readEditorialState } from "./editor.js?v=editor-1";
+
 const rootKey = "news-radar-discussion-v1";
 
 function node(tag, text, className) {
@@ -80,6 +82,16 @@ export function startDiscussion(topic) {
     const actions = node("div", "", "comment-actions");
     actions.append(like, reply);
     article.append(node("b", name, "comment-name"), node("p", entry.text), actions);
+    const note = localEntry ? readEditorialState(topic.id)[entry.id] : null;
+    if (note?.status === "published") {
+      const preview = node("aside", "", "ai-reply");
+      const citation = node("a", "核對來源 ↗");
+      citation.href = note.source;
+      citation.target = "_blank";
+      citation.rel = "noopener noreferrer";
+      preview.append(node("b", "編輯回覆 · 示範"), node("p", note.text), citation);
+      article.append(preview);
+    }
     if (entry.aiReply) {
       const ai = node("aside", "", "ai-reply");
       ai.append(node("b", "AI 回覆 · Claude"), node("p", entry.aiReply));

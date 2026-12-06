@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f6f2e7">
 <title>新聞雷達｜三人行</title>
-<link rel="stylesheet" href="./style.css?v=botanical-1">
-<script type="module" src="./app.js?v=discussion-2"></script>
+<link rel="stylesheet" href="./style.css?v=editor-1">
+<script type="module" src="./app.js?v=editor-1"></script>
 </head>
 <body>
 <header class="wrap mast">
@@ -89,7 +89,7 @@
     <div>
       <section class="panel" id="article-copy">
         <h2>新聞內文</h2>
-        <p id="story-copy"></p>
+        <div id="story-copy" class="article-prose"></div>
         <ul class="source-line" id="original"></ul>
       </section>
       <aside class="term-note" id="term-note" popover aria-labelledby="term">
@@ -115,13 +115,49 @@
   </article>
 </template>
 <template id="editor">
-  <section class="standalone">
-    <nav class="breadcrumbs" aria-label="編輯端導覽"><a href="./">← 返回入口</a></nav>
-    <p class="eyebrow">UDN 編輯端 · 競賽示範</p>
-    <h1>讀者留言總結</h1>
-    <label for="editor-topic">新聞</label><select id="editor-topic"></select>
-    <section class="panel"><h2>常見留言總結</h2><p id="common"></p><a id="review-myth">對照讀者頁的常見誤解 ↗</a></section>
-    <section class="panel highlight"><h2>未解疑問總結</h2><p class="muted">顯示此瀏覽器的訪客留言供編輯端示範。</p><div id="editor-list"></div></section>
+  <section class="editor">
+    <nav class="breadcrumbs" aria-label="編輯端導覽"><a href="./">← 返回入口</a><a id="editor-story">查看讀者端留言 ↗</a></nav>
+    <header class="editor-cover"><div><p class="eyebrow">UDN 編輯端 · 競賽示範</p><h1>編輯工作台</h1>
+      <p>從讀者提問找出值得補報的線索，核對來源後整理成問答。</p></div>
+      <div><label for="editor-topic">選擇專題</label><select id="editor-topic"></select></div>
+    </header>
+    <dl class="editor-stats">
+      <div><dt>待分流</dt><dd id="editor-pending">0</dd></div>
+      <div><dt>待查核</dt><dd id="editor-checking">0</dd></div>
+      <div><dt>已整理成問答</dt><dd id="editor-published">0</dd></div>
+    </dl>
+    <div class="editor-columns">
+      <section class="panel" aria-labelledby="queue-title">
+        <h2 id="queue-title">線索卡</h2>
+        <p class="muted">待分流優先，同狀態按訊號數排列。</p>
+        <div class="editor-filters">
+          <label>篩選<select id="queue-filter">
+            <option value="all">全部線索</option><option value="gap">報導缺口</option><option value="covered">已有出處</option>
+            <option value="review">待人工判讀</option><option value="new">待分流</option><option value="assigned">待查核</option>
+            <option value="published">已整理成問答</option><option value="archived">已略過</option>
+          </select></label>
+          <label>搜尋線索<input type="search" id="queue-search" placeholder="輸入留言關鍵字"></label>
+        </div>
+        <div id="editor-queue"></div>
+      </section>
+      <section class="panel case-panel" aria-labelledby="case-title">
+        <p class="eyebrow"><span id="case-kind"></span> · <span id="case-state"></span></p>
+        <h2 id="case-title" tabindex="-1"></h2>
+        <div class="case-context"><h3>線索與查核方向</h3><p id="case-context"></p><a id="editor-myth">對照讀者頁的常見誤解 ↗</a></div>
+        <form id="editor-form">
+          <label for="case-disposition">處理方式</label>
+          <select id="case-disposition"><option value="new">留在待分流</option><option value="assigned">列入待查核</option><option value="published">整理成問答預覽</option><option value="archived">略過並記下原因</option></select>
+          <label for="case-source">核對來源 · 問答必填</label>
+          <select id="case-source"></select>
+          <label for="case-note">回覆內容或處理紀錄</label>
+          <textarea id="case-note" rows="4" maxlength="1200" required></textarea>
+          <p id="case-private" class="muted"></p>
+          <div class="actions"><button type="submit">儲存處理結果</button><button type="button" class="quiet" id="case-suggest">帶入參考草稿</button></div>
+          <p id="editor-feedback" role="status"></p>
+        </form>
+      </section>
+    </div>
+    <section class="panel editor-preview-panel"><h2>公開問答預覽</h2><p class="muted">示範預覽保存在此瀏覽器。</p><div id="editor-preview"></div></section>
   </section>
 </template>
 </body>
