@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f6f2e7">
+<meta name="theme-color" content="#ffffff">
 <title>新聞雷達｜三人行</title>
-<link rel="stylesheet" href="./style.css?v=botanical-restore-1">
-<script type="module" src="./app.js?v=editor-1"></script>
+<link rel="stylesheet" href="./style.css?v=reader-flow-1">
+<script type="module" src="./app.js?v=reader-flow-1"></script>
 </head>
 <body>
 <header class="wrap mast">
   <a class="brand" href="./"><span aria-hidden="true">✿</span> 新聞雷達</a>
-  <nav class="mast-nav" aria-label="網站導覽"><a href="?page=topics">專題集</a></nav>
+  <nav class="mast-nav" aria-label="網站導覽"><a href="?page=topics">專題集</a><a href="?page=member">我的議題</a></nav>
   <span id="account-status" class="muted"></span>
   <button id="logout" class="quiet" hidden>登出</button>
 </header>
@@ -32,7 +32,7 @@
     </div>
     <div class="entry-actions">
       <button id="google" type="button">使用 Google 登入 <span aria-hidden="true">↗</span></button>
-      <a id="guest" class="button quiet" href="?page=identity">訪客 <span aria-hidden="true">→</span></a>
+      <a id="guest" class="button quiet" href="?page=topics">訪客 <span aria-hidden="true">→</span></a>
       <a class="button quiet" href="?page=editor">UDN 編輯入口 <span aria-hidden="true">→</span></a>
       <p class="muted">UDN 編輯入口為競賽示範。</p>
       <p id="login-feedback" role="status"></p>
@@ -43,7 +43,7 @@
   <section class="standalone">
     <p class="eyebrow">選擇閱讀情境</p>
     <h1>你的身分是？</h1>
-    <p>選擇一種生活情境，閱讀新聞時會看到與這個身分相關的影響。</p>
+    <p>選擇閱讀身分，看看這則新聞可能如何影響你的工作、學習或生活。</p>
     <form id="identity-form">
       <fieldset><legend>閱讀身分</legend>
         <div class="role-grid">
@@ -53,14 +53,18 @@
           <label><input type="radio" name="role" value="一般讀者">一般讀者</label>
         </div>
       </fieldset>
-      <div class="actions"><button type="submit">繼續閱讀 →</button><a id="skip-identity" href="?page=topics">略過</a></div>
+      <div class="context-options">
+        <label>年齡階段（選填）<select name="age"><option value="">不指定</option><option>青少年</option><option>成年</option><option>退休生活</option></select></label>
+        <label>主要生活環境（選填）<select name="area"><option value="">不指定</option><option>都市</option><option>郊區</option><option>鄉鎮</option></select></label>
+      </div>
+      <div class="actions"><button type="submit">查看可能的影響 →</button><a id="skip-identity" href="?page=topics">略過</a></div>
     </form>
   </section>
 </template>
 <template id="topics">
   <section class="topics">
     <div class="topic-cover">
-      <div><p class="eyebrow">三人行 · 新聞雷達</p><h1>新聞專題集</h1><p>從三個議題讀懂新聞脈絡。</p></div>
+      <div><p class="eyebrow">三人行 · 新聞雷達</p><h1>新聞專題集</h1><p>讀懂事件的因果、進展和生活影響。</p></div>
       <div class="herbarium" aria-hidden="true">
       <span class="herb herb-sage"><i></i><i></i><i></i><i></i></span>
       <span class="herb herb-bloom"><i></i><i></i><i></i><i></i><b></b></span>
@@ -76,6 +80,8 @@
     <nav class="breadcrumbs" aria-label="新聞頁導覽"><a href="?page=topics">← 返回專題</a><a id="edit-identity" href="?page=identity">切換閱讀身分</a></nav>
     <p class="eyebrow" id="story-category"></p>
     <h1 id="story-title"></h1>
+    <div class="actions story-follow"><button type="button" id="follow-topic" class="quiet">追蹤議題</button><a id="story-follow-detail">查看追蹤摘要</a></div>
+    <div id="story-photo"></div>
     <section class="panel diagrams">
       <figure aria-labelledby="cause-title">
         <figcaption><h2 id="cause-title">因果心智圖</h2></figcaption>
@@ -98,10 +104,11 @@
         <p id="meaning"></p>
       </aside>
     </div>
-    <section class="panel highlight" id="impact"><h2>相關影響</h2><p id="impact-role" class="eyebrow"></p><p id="impact-text"></p></section>
+    <section class="panel highlight" id="impact"><h2>相關影響</h2><p id="impact-role" class="eyebrow"></p><p id="impact-text"></p><p id="impact-context" class="muted" hidden></p><a id="impact-identity">選擇閱讀身分 ↗</a></section>
     <section class="panel" id="myths"><h2>常見誤解</h2><details id="myth"><summary id="myth-title"></summary><p id="myth-copy"></p></details></section>
     <section class="panel highlight" id="questions">
       <h2>留言區</h2>
+      <p><a id="story-qa">查看公開問答 ↗</a></p>
       <p id="comment-mode" class="muted"></p>
       <form id="comment-form">
         <div id="reply-target" hidden><span></span> <button type="button" class="quiet">取消回覆</button></div>
@@ -113,6 +120,44 @@
       <div id="discussion"></div>
     </section>
   </article>
+</template>
+<template id="member">
+  <section class="standalone member-page">
+    <p class="eyebrow">會員閱讀</p><h1>我的議題</h1>
+    <p class="member-summary" id="member-summary"></p>
+    <p class="muted">收藏和通知偏好保存在此瀏覽器。通知可在本頁查看。</p>
+    <div class="actions"><a class="button" href="?page=topics">探索專題</a><button id="member-demo" class="quiet" type="button">載入示範追蹤</button></div>
+    <section class="panel"><h2>追蹤中的議題</h2><div id="follow-list" class="member-list"></div>
+      <details id="archive-topics" hidden><summary>已收合的議題</summary><div id="archived-list" class="member-list"></div></details>
+    </section>
+    <div class="member-columns">
+      <section class="panel"><h2>我追蹤的問題</h2><ul id="member-questions" class="member-items"></ul></section>
+      <section class="panel"><h2>通知</h2><ul id="member-inbox" class="member-items"></ul>
+        <label for="member-frequency">通知偏好</label>
+        <select id="member-frequency"><option value="instant">即時</option><option value="daily">每日摘要</option><option value="weekly">每週摘要</option></select>
+      </section>
+    </div>
+    <section class="panel"><h2>大家也在追</h2><p class="muted">依可見留言與此瀏覽器的追蹤訊號排序。</p><ul id="member-popular" class="member-items"></ul></section>
+  </section>
+</template>
+<template id="follow">
+  <section class="standalone member-page">
+    <nav class="breadcrumbs" aria-label="追蹤頁導覽"><a href="?page=member">← 我的議題</a><a href="?page=topics">專題集</a></nav>
+    <h1 id="follow-title"></h1>
+    <section class="panel"><h2>一句話現況</h2><p id="follow-situation"></p><p><a id="follow-source">資料來源 ↗</a> · <span id="follow-date"></span></p></section>
+    <section class="panel highlight"><h2>你上次來之後的新進展</h2><ul id="follow-new"></ul><button id="follow-read" type="button" class="quiet">標為已讀</button></section>
+    <section class="panel"><h2>議題時間軸</h2><ol id="follow-timeline"></ol></section>
+    <section class="panel"><h2>我的問題與回覆</h2><ul id="follow-questions" class="member-items"></ul><div class="actions"><a id="follow-discussion">回讀者討論 ↗</a><a id="follow-qa">其他會員也問了 · 公開問答 ↗</a></div></section>
+    <section class="panel"><h2>編輯處理進度</h2><p id="follow-editor-status"></p></section>
+    <section class="panel"><h2>🔒 進階解說</h2><p>深度解說與比較分析為數位訂閱功能示範。</p></section>
+    <section class="panel"><h2>相關報導</h2><ul id="follow-related"></ul><button id="follow-topic" type="button" class="quiet">追蹤議題</button></section>
+  </section>
+</template>
+<template id="qa">
+  <section class="standalone member-page">
+    <nav class="breadcrumbs" aria-label="問答頁導覽"><a href="?page=topics">← 專題集</a><a id="qa-story">回留言區 ↗</a></nav>
+    <p class="eyebrow" id="qa-topic"></p><h1>公開問答</h1><div id="qa-list"></div>
+  </section>
 </template>
 <template id="editor">
   <section class="editor">
@@ -129,11 +174,11 @@
     <div class="editor-columns">
       <section class="panel" aria-labelledby="queue-title">
         <h2 id="queue-title">線索卡</h2>
-        <p class="muted">待分流優先，同狀態按訊號數排列。</p>
+        <p class="muted">待分流優先，同狀態按訊號數排列。新版留言先以關鍵字提供分類建議，最終由編輯確認。</p>
         <div class="editor-filters">
           <label>篩選<select id="queue-filter">
             <option value="all">全部線索</option><option value="gap">報導缺口</option><option value="covered">已有出處</option>
-            <option value="review">待人工判讀</option><option value="new">待分流</option><option value="assigned">待查核</option>
+            <option value="review">待人工判讀</option><option value="unclear">名詞不清</option><option value="sourcing">取材疑問</option><option value="experience">不同經驗</option><option value="missing">未涵蓋情境</option><option value="viewpoint">立場不同</option><option value="correction">內容錯誤</option><option value="answered">已有答案</option><option value="partial">部分回答</option><option value="not-found">本次未找到</option><option value="new">待分流</option><option value="assigned">待查核</option>
             <option value="published">已整理成問答</option><option value="archived">已略過</option>
           </select></label>
           <label>搜尋線索<input type="search" id="queue-search" placeholder="輸入留言關鍵字"></label>
@@ -141,11 +186,15 @@
         <div id="editor-queue"></div>
       </section>
       <section class="panel case-panel" aria-labelledby="case-title">
-        <p class="eyebrow"><span id="case-kind"></span> · <span id="case-state"></span></p>
+        <p class="eyebrow"><span id="case-kind"></span> · <span id="case-coverage"></span> · <span id="case-state"></span></p>
         <h2 id="case-title" tabindex="-1"></h2>
         <div class="case-context"><h3>線索與查核方向</h3><p id="case-context"></p><a id="editor-myth">對照讀者頁的常見誤解 ↗</a></div>
         <form id="editor-form">
-          <label for="case-disposition">處理方式</label>
+          <div class="editor-filters">
+          <label for="case-category">回饋類別<select id="case-category"><option value="unclear">名詞不清</option><option value="sourcing">取材疑問</option><option value="experience">不同經驗</option><option value="missing">未涵蓋情境</option><option value="viewpoint">立場不同</option><option value="correction">內容錯誤</option><option value="unclassified">待判讀</option></select></label>
+          <label for="case-answer">報導覆蓋<select id="case-answer"><option value="answered">已有答案</option><option value="partial">部分回答</option><option value="not-found">本次未找到</option><option value="unreviewed">待查核</option></select></label>
+        </div>
+        <label for="case-disposition">處理方式</label>
           <select id="case-disposition"><option value="new">留在待分流</option><option value="assigned">列入待查核</option><option value="published">整理成問答預覽</option><option value="archived">略過並記下原因</option></select>
           <label for="case-source">核對來源 · 問答必填</label>
           <select id="case-source"></select>

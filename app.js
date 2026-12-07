@@ -1,11 +1,13 @@
-import { openEditor } from "./editor.js?v=editor-1";
+import { photoFigure } from "./photos.js?v=reader-flow-1";
+import { createMembership, bindFollow, openMember, showPublicQa } from "./member.js?v=reader-flow-1";
+import { openEditor } from "./editor.js?v=reader-flow-1";
 import { firebaseConfig } from "./firebase-config.js";
-import { topics } from "./topics.js?v=editor-1";
-import { startDiscussion, firestoreDiscussion } from "./discussion.js?v=editor-1";
+import { topics } from "./topics.js?v=reader-flow-1";
+import { startDiscussion, firestoreDiscussion } from "./discussion.js?v=reader-flow-1";
 
 const params = new URLSearchParams(location.search);
 const legacy = { "#topics": "topics", "#story": "story", "#questions": "story" };
-const templates = ["entry", "identity", "topics", "story", "editor"];
+const templates = ["entry", "identity", "topics", "story", "editor", "member", "follow", "qa"];
 const requestedPage = params.get("page") || legacy[location.hash];
 const page = templates.includes(requestedPage) ? requestedPage : "entry";
 const topic = topics.find(item => item.id === params.get("topic")) || topics[0];
@@ -15,6 +17,9 @@ const roles = ["一般讀者", "學生", "上班族", "家長"];
 let role = readRole();
 let editorUpdates;
 let discussion;
+let memberView;
+const member = createMembership();
+const publicComments = new Map();
 
 function isGuest() {
   try { return sessionStorage.getItem("news-radar-entry") === "guest"; }
@@ -65,25 +70,50 @@ function showIdentity() {
   const form = pick("#identity-form");
   const proceed = params.get("topic") ? href("story", topic.id, "#impact") : href("topics");
   pick("#skip-identity").href = proceed;
-  pick("#skip-identity").addEventListener("click", () => setRole("一般讀者"));
+  pick("#skip-identity").addEventListener("click", () => {
+    setRole("一般讀者");
+    try { sessionStorage.removeItem("news-radar-context"); } catch {}
+  });
   if (params.get("topic")) {
     for (const input of form.querySelectorAll("input")) input.checked = input.value === role;
   }
   form.addEventListener("submit", event => {
     event.preventDefault();
-    const value = new FormData(form).get("role");
+    const data = new FormData(form);
+    const value = data.get("role");
     if (roles.includes(value)) setRole(value);
+    try {
+      sessionStorage.setItem("news-radar-context", JSON.stringify({ age: data.get("age"), area: data.get("area") }));
+    } catch {}
     location.assign(proceed);
   });
 }
 
 function showTopics() {
-  pick("#topic-grid").replaceChildren(...topics.map(article => {
+  const grid = pick("#topic-grid");
+  grid.replaceChildren(...topics.map(article => {
+    const card = element("article", "");
+    card.className = "topic-card";
     const link = element("a", "");
+    const headline = element("h2", article.title);
     link.href = href("story", article.id);
-    link.append(element("small", article.category + " · " + article.date), element("strong", article.title), element("span", "閱讀理解包 →"));
-    return link;
+    link.append(element("small", article.category + " · " + article.date), headline, element("span", "閱讀理解包 →"));
+    card.append(photoFigure(article, "", href("story", article.id)), link);
+    return card;
   }));
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add("visible");
+        observer.unobserve(entry.target);
+      }
+    }, { threshold: .12 });
+    for (const card of grid.children) {
+      card.classList.add("reveal");
+      observer.observe(card);
+    }
+  }
 }
 
 function showArticleTerms() {
@@ -141,6 +171,11 @@ function showStory() {
   pick("#edit-identity").href = href("identity", topic.id);
   fill("#story-title", topic.title);
   fill("#story-category", topic.category + " · 理解包");
+  pick("#impact-identity").href = href("identity", topic.id);
+  pick("#story-follow-detail").href = href("follow", topic.id);
+  pick("#story-qa").href = href("qa", topic.id);
+  pick("#story-photo").append(photoFigure(topic, "story-photo"));
+  bindFollow(topic, member);
   showDiagrams();
   showArticleTerms();
   for (const [title, url] of topic.sources) {
@@ -154,10 +189,20 @@ function showStory() {
   }
   fill("#impact-role", role + "視角");
   fill("#impact-text", topic.impacts[role]);
+  try {
+    const context = JSON.parse(sessionStorage.getItem("news-radar-context") || "{}");
+    const ageNotes = { "青少年": "可以從上下課、活動或家人安排看這個議題。", "成年": "可以對照工作安排與日常動線。", "退休生活": "可以從採買、就醫或休閒行程觀察影響。" };
+    const areaNotes = { "都市": "都市的服務密度通常較高，仍要看個別地點。", "郊區": "郊區可比較跨區移動所需時間。", "鄉鎮": "鄉鎮可先盤點距離較遠的替代服務。" };
+    const explanation = [ageNotes[context.age], areaNotes[context.area]].filter(Boolean).join(" ");
+    if (explanation) {
+      fill("#impact-context", "情境提示 · " + explanation);
+      pick("#impact-context").hidden = false;
+    }
+  } catch {}
   fill("#myth-title", topic.myth);
   fill("#myth-copy", topic.correction);
   if (location.hash === "#myths") pick("#myth").open = true;
-  discussion = startDiscussion(topic);
+  discussion = startDiscussion(topic, member);
 }
 
 function showDiagrams() {
@@ -188,6 +233,11 @@ function showEditor() {
 screen.append(pick("#" + page).content.cloneNode(true));
 pick("#guest")?.addEventListener("click", () => setEntry("guest"));
 ({ identity: showIdentity, topics: showTopics, story: showStory, editor: showEditor }[page])?.();
+if (page === "member" || page === "follow") memberView = openMember(topics, topic, page, member, publicComments);
+if (page === "qa") {
+  memberView = () => showPublicQa(topic, publicComments);
+  memberView();
+}
 if (location.hash && page === "story") {
   const anchor = document.getElementById(location.hash.slice(1));
   if (anchor) requestAnimationFrame(() => anchor.scrollIntoView());
@@ -213,7 +263,7 @@ async function connect() {
         try {
           if (!session.currentUser) await auth.signInWithPopup(session, new auth.GoogleAuthProvider());
           setEntry("google");
-          location.assign(href("identity"));
+          location.assign(href("topics"));
         } catch {
           fill("#login-feedback", "登入未完成，請再試一次，或使用訪客入口。");
           google.disabled = false;
@@ -230,7 +280,14 @@ async function connect() {
       }
     });
     if (editorUpdates) firestoreDiscussion(firestore, db, topic.id, null).subscribe(editorUpdates, () => {});
+    if (memberView) for (const article of (page === "member" ? topics : [topic])) {
+      firestoreDiscussion(firestore, db, article.id, null).subscribe(comments => {
+        publicComments.set(article.id, comments);
+        memberView();
+      }, () => {});
+    }
     auth.onAuthStateChanged(session, user => {
+      member.account(user && !isGuest() ? user.uid : null);
       logout.hidden = !user;
       fill("#account-status", user ? "Google 帳戶已登入" : "");
       if (google && user) google.textContent = "使用已登入的 Google 帳戶 →";

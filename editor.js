@@ -1,6 +1,18 @@
 const stateKey = topic => "news-radar-editor-v1:" + topic;
 const states = { new: "待分流", assigned: "待查核", published: "已整理成問答", archived: "已略過" };
-const kinds = { gap: "報導缺口", covered: "已有出處", review: "待人工判讀" };
+
+const categories = { unclear: "名詞不清", sourcing: "取材疑問", experience: "不同經驗", missing: "未涵蓋情境", viewpoint: "立場不同", correction: "內容錯誤", unclassified: "待判讀" };
+const coverage = { answered: "已有答案", partial: "部分回答", "not-found": "本次未找到", unreviewed: "待查核" };
+
+function suggestedCategory(text) {
+  if (/錯誤|更正|有誤|寫錯/.test(text)) return "correction";
+  if (/不同意|反對|不認同/.test(text)) return "viewpoint";
+  if (/什麼意思|何謂|有什麼差別|定義/.test(text)) return "unclear";
+  if (/來源|出處|依據|怎麼統計|在哪裡能/.test(text)) return "sourcing";
+  if (/我遇過|我的經驗|我搭過|我看過/.test(text)) return "experience";
+  if (/哪些|哪裡|有沒有|怎麼知道|如果/.test(text)) return "missing";
+  return "unclassified";
+}
 
 const examples = {
   drivers: [
@@ -69,6 +81,8 @@ export function openEditor(topics, topic) {
     }))
   ];
   const status = item => saved[item.id]?.status || "new";
+  const category = item => saved[item.id]?.category || (item.kind === "covered" && item.sample ? "unclear" : suggestedCategory(item.text));
+  const answer = item => saved[item.id]?.coverage || ({ covered: "answered", gap: "not-found" }[item.kind] || "unreviewed");
   const form = q("editor-form");
 
   function refreshDraft() {
@@ -78,7 +92,10 @@ export function openEditor(topics, topic) {
     q("case-title").textContent = item.text;
     q("case-context").textContent = item.context;
     q("case-state").textContent = states[status(item)];
-    q("case-kind").textContent = kinds[item.kind];
+    q("case-kind").textContent = categories[category(item)];
+    q("case-coverage").textContent = coverage[answer(item)];
+    q("case-category").value = category(item);
+    q("case-answer").value = answer(item);
     q("case-private").textContent = item.readOnly
       ? "此處可做編輯整理。預覽回覆只保存在這個瀏覽器的編輯工作台。"
       : "示範回覆保存在這個瀏覽器，從讀者頁回看可對照對應的留言。";
@@ -92,7 +109,7 @@ export function openEditor(topics, topic) {
     const all = rows();
     const visible = all.filter(item => {
       const filter = q("queue-filter").value;
-      return (filter === "all" || status(item) === filter || item.kind === filter)
+      return (filter === "all" || status(item) === filter || item.kind === filter || category(item) === filter || answer(item) === filter)
         && item.text.includes(q("queue-search").value.trim());
     }).sort((a, b) => (status(a) === "new" ? 0 : 1) - (status(b) === "new" ? 0 : 1) || b.signals - a.signals);
     q("editor-pending").textContent = all.filter(item => status(item) === "new").length;
@@ -106,7 +123,7 @@ export function openEditor(topics, topic) {
       button.type = "button";
       button.setAttribute("aria-pressed", String(item.id === selected));
       button.append(
-        node("span", [kinds[item.kind], states[status(item)]].join(" · "), "queue-label"),
+        node("span", [categories[category(item)], coverage[answer(item)], states[status(item)]].join(" · "), "queue-label"),
         node("strong", item.text),
         node("small", item.source + " · " + item.signals + (item.sample ? " 則示範訊號" : " 則互動訊號"))
       );
@@ -156,7 +173,7 @@ export function openEditor(topics, topic) {
       feedback.textContent = "請填寫處理紀錄。整理成問答時，也要選一則核對過的來源。";
       return;
     }
-    const next = { ...saved, [selected]: { status: value, text, source } };
+    const next = { ...saved, [selected]: { status: value, text, source, category: q("case-category").value, coverage: q("case-answer").value, updatedAt: Date.now() } };
     try {
       localStorage.setItem(stateKey(topic.id), JSON.stringify(next));
       saved = next;

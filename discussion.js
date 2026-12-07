@@ -1,4 +1,4 @@
-import { readEditorialState } from "./editor.js?v=editor-1";
+import { readEditorialState } from "./editor.js?v=reader-flow-1";
 
 const rootKey = "news-radar-discussion-v1";
 
@@ -9,7 +9,7 @@ function node(tag, text, className) {
   return el;
 }
 
-export function startDiscussion(topic) {
+export function startDiscussion(topic, member) {
   const list = document.querySelector("#discussion");
   const form = document.querySelector("#comment-form");
   const input = form.querySelector("textarea");
@@ -28,6 +28,7 @@ export function startDiscussion(topic) {
   let likes = new Set(Array.isArray(stored.likes) ? stored.likes : []);
   let remote = [];
   let chosen = null;
+  let linkedCommentShown = false;
   let cloud = null;
   let stop = () => {};
 
@@ -80,7 +81,16 @@ export function startDiscussion(topic) {
     });
     reply.addEventListener("click", () => choose({ ...thread, text: entry.text }));
     const actions = node("div", "", "comment-actions");
-    actions.append(like, reply);
+    const watching = Object.hasOwn(member.read().questions, topic.id + "/" + entry.id);
+    const watch = node("button", watching ? "取消追蹤問題" : "追蹤問題", "quiet");
+    watch.type = "button";
+    watch.setAttribute("aria-pressed", String(watching));
+    watch.addEventListener("click", () => {
+      if (watching) member.unwatch(topic, entry.id);
+      else member.watch(topic, entry);
+      status.textContent = watching ? "已取消追蹤。" : "已加入我的議題。";
+    });
+    actions.append(like, reply, watch);
     article.append(node("b", name, "comment-name"), node("p", entry.text), actions);
     const note = localEntry ? readEditorialState(topic.id)[entry.id] : null;
     if (note?.status === "published") {
@@ -117,6 +127,11 @@ export function startDiscussion(topic) {
       return group;
     });
     list.replaceChildren(...groups);
+    const target = location.hash.startsWith("#comment-") && document.getElementById(location.hash.slice(1));
+    if (target && !linkedCommentShown) {
+      target.scrollIntoView({ block: "center" });
+      linkedCommentShown = true;
+    }
     document.querySelector("#comment-mode").textContent = cloud
       ? "登入後的新留言會公開顯示。請勿填寫個人資料。"
       : "訪客留言儲存在此瀏覽器。登入後可加入公開討論。";
@@ -131,10 +146,12 @@ export function startDiscussion(topic) {
     try {
       const payload = { text, parentId: parent?.id || "", likeCount: 0 };
       if (cloud && !parent?.local && !parent?.sample) {
-        await cloud.post(payload);
+        const saved = await cloud.post(payload);
+        member.watch(topic, { ...payload, id: saved.id });
       } else {
-        persist([...entries, { ...payload, id: crypto.randomUUID(), local: true }], likes);
-        render();
+        const saved = { ...payload, id: crypto.randomUUID(), local: true };
+        persist([...entries, saved], likes);
+        member.watch(topic, saved);
       }
       input.value = "";
       choose(null);
@@ -146,6 +163,7 @@ export function startDiscussion(topic) {
     }
   });
 
+  member.subscribe(render);
   render();
   return {
     connect(reader) {
