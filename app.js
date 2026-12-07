@@ -166,13 +166,13 @@ function showArticleTerms() {
   addEventListener("scroll", positionNote, { passive: true });
 }
 
-function bindClaudeImpact(firebase, base) {
+function bindClaudeImpact(session) {
   const panel = pick("#impact-claude");
   if (!panel) return () => {};
   const button = pick("#impact-claude-run");
   const result = pick("#impact-claude-result");
   let allowed = false;
-  let loadFunctions;
+  const endpoint = "https://news-radar-claude.1234567890minnie.workers.dev/impact";
   button.addEventListener("click", async () => {
     if (!allowed || button.disabled) return;
     button.disabled = true;
@@ -181,16 +181,20 @@ function bindClaudeImpact(firebase, base) {
       let context = {};
       try { context = JSON.parse(sessionStorage.getItem("news-radar-context") || "{}") || {}; }
       catch {}
-      loadFunctions ??= import(base + "/firebase-functions.js").catch(error => {
-        loadFunctions = null;
-        throw error;
+      const token = await session.currentUser.getIdToken();
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+        body: JSON.stringify({ topicId: topic.id, role, age: context.age || "", area: context.area || "" }),
+        signal: AbortSignal.timeout(22000)
       });
-      const { getFunctions, httpsCallable } = await loadFunctions;
-      const call = httpsCallable(getFunctions(firebase, "asia-east1"), "explainReadingImpact", { timeout: 22000 });
-      const { data } = await call({ topicId: topic.id, role, age: context.age || "", area: context.area || "" });
+      const data = await response.json();
+      if (!response.ok || typeof data.summary !== "string") {
+        throw Object.assign(new Error("Claude analysis unavailable"), { code: data.code });
+      }
       if (allowed) result.textContent = "Claude 分析 · " + data.summary;
     } catch (error) {
-      if (allowed) result.textContent = error.code === "functions/resource-exhausted"
+      if (allowed) result.textContent = error.code === "resource-exhausted"
         ? "今天的 Claude 分析已達上限。"
         : "Claude 目前無法連線，可以先看上方的情境提示。";
     } finally {
@@ -293,7 +297,7 @@ async function connect() {
     ]);
     const firebase = app.initializeApp(firebaseConfig);
     const session = auth.getAuth(firebase);
-    const allowClaudeImpact = bindClaudeImpact(firebase, base);
+    const allowClaudeImpact = bindClaudeImpact(session);
     const db = firestore.getFirestore(firebase);
     if (google) {
       google.disabled = false;

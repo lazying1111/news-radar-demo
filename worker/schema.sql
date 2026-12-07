@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS claude_quota (
+  day TEXT NOT NULL,
+  reader TEXT NOT NULL,
+  used INTEGER NOT NULL,
+  PRIMARY KEY (day, reader)
+) WITHOUT ROWID;

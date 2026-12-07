@@ -33,3 +33,14 @@ firebase deploy --only functions:replyToDiscussion,functions:explainReadingImpac
 ```
 
 `CLAUDE_MODEL` 預設為 `claude-haiku-4-5-20251001`，可依 API 帳戶供應的模型調整。金鑰由 Secret Manager 提供給後端函式。
+
+### GitHub Pages 的閱讀情境分析
+
+正式網站的「請 Claude 分析」使用 Cloudflare Workers Free 和 D1。以台灣時間計算，全站每日最多 30 次，每個登入帳戶最多 5 次。由 Cloudflare Secret 提供 ANTHROPIC_API_KEY。留言自動回覆和編輯分流仍使用獨立的 Firebase Functions。
+
+更新 Worker 時使用下列指令。首次建立 D1 資料庫時先執行第一行。
+
+~~~shell
+npx wrangler d1 execute news-radar-claude-quota --remote --file worker/schema.sql --config worker/wrangler.toml
+npx wrangler deploy --config worker/wrangler.toml
+~~~

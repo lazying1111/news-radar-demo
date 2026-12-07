@@ -1,0 +1,9 @@
+name = "news-radar-claude"
+main = "index.js"
+compatibility_date = "2026-11-25"
+workers_dev = true
+
+[[d1_databases]]
+binding = "QUOTA"
+database_name = "news-radar-claude-quota"
+database_id = "f4a1a273-de17-4abe-a509-a2533b4b1299"
