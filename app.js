@@ -177,26 +177,32 @@ function bindClaudeImpact(session) {
     if (!allowed || button.disabled) return;
     button.disabled = true;
     result.textContent = "正在分析閱讀情境…";
+    let stage = "sign-in";
     try {
       let context = {};
       try { context = JSON.parse(sessionStorage.getItem("news-radar-context") || "{}") || {}; }
       catch {}
       const token = await session.currentUser.getIdToken();
+      stage = "connection";
       const response = await fetch(endpoint, {
         method: "POST",
         headers: { authorization: "Bearer " + token, "content-type": "application/json" },
         body: JSON.stringify({ topicId: topic.id, role, age: context.age || "", area: context.area || "" }),
         signal: AbortSignal.timeout(22000)
       });
+      stage = "response";
       const data = await response.json();
       if (!response.ok || typeof data.summary !== "string") {
-        throw Object.assign(new Error("Claude analysis unavailable"), { code: data.code });
+        throw Object.assign(new Error("Claude analysis unavailable"), { code: data.code, status: response.status });
       }
       if (allowed) result.textContent = "Claude 分析 · " + data.summary;
     } catch (error) {
-      if (allowed) result.textContent = error.code === "resource-exhausted"
-        ? "今天的 Claude 分析已達上限。"
-        : "Claude 目前無法連線，可以先看上方的情境提示。";
+      console.warn("Claude analysis unavailable", stage, error.name, error.status || "", error.code || "");
+      if (!allowed) return;
+      if (error.code === "resource-exhausted") result.textContent = "今天的 Claude 分析已達上限。";
+      else if (stage === "sign-in" || error.code === "unauthenticated") result.textContent = "登入驗證失敗，請重新登入後再試。";
+      else if (stage === "connection") result.textContent = "瀏覽器目前連不到 Claude 分析服務，請稍後再試。";
+      else result.textContent = "Claude 目前無法產生分析，可以先看上方的情境提示。";
     } finally {
       button.disabled = false;
     }
