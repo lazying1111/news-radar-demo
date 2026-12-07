@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#ffffff">
 <title>新聞雷達｜三人行</title>
-<link rel="stylesheet" href="./style.css?v=reader-flow-1">
-<script type="module" src="./app.js?v=claude-worker-2"></script>
+<link rel="stylesheet" href="./style.css?v=impact-page-1">
+<script type="module" src="./app.js?v=impact-page-1"></script>
 </head>
 <body>
 <header class="wrap mast">
@@ -41,25 +41,40 @@
 </template>
 <template id="identity">
   <section class="standalone">
-    <p class="eyebrow">選擇閱讀情境</p>
-    <h1>你的身分是？</h1>
-    <p>選擇閱讀身分，看看這則新聞可能如何影響你的工作、學習或生活。</p>
+    <nav class="breadcrumbs"><a id="identity-back">← 返回理解包</a></nav>
+    <h1>輸入你的閱讀身分</h1>
+    <p id="identity-topic"></p>
     <form id="identity-form">
-      <fieldset><legend>閱讀身分</legend>
-        <div class="role-grid">
-          <label><input type="radio" name="role" value="學生" required>學生</label>
-          <label><input type="radio" name="role" value="上班族">上班族</label>
-          <label><input type="radio" name="role" value="家長">家長</label>
-          <label><input type="radio" name="role" value="一般讀者">一般讀者</label>
-        </div>
-      </fieldset>
-      <div class="context-options">
-        <label>年齡階段（選填）<select name="age"><option value="">不指定</option><option>青少年</option><option>成年</option><option>退休生活</option></select></label>
-        <label>主要生活環境（選填）<select name="area"><option value="">不指定</option><option>都市</option><option>郊區</option><option>鄉鎮</option></select></label>
+      <label for="reader-context">你想從什麼身分看這則新聞？</label>
+      <textarea id="reader-context" name="context" rows="3" maxlength="80" aria-describedby="identity-help"></textarea>
+      <p id="identity-help" class="muted">可以寫角色和生活情境，最多 80 字。請省略姓名、學校與地址。</p>
+      <div class="impact-examples">
+        <p>輸入範例</p>
+        <div class="actions" id="identity-examples"></div>
       </div>
-      <div class="actions"><button type="submit">查看可能的影響 →</button><a id="skip-identity" href="?page=topics">略過</a></div>
+      <div class="actions"><button type="submit">查看相關影響 →</button><a id="skip-identity">以一般讀者身分繼續</a></div>
     </form>
   </section>
+</template>
+<template id="impact-page">
+  <article class="story impact-page">
+    <nav class="breadcrumbs" aria-label="影響頁導覽"><a id="impact-back">← 返回理解包</a><a id="impact-edit">切換閱讀身分</a></nav>
+    <header class="impact-cover">
+      <div><h1>相關影響</h1><p id="impact-topic"></p><p class="impact-context-line"><strong>閱讀身分</strong> <span id="impact-reader"></span></p></div>
+      <div id="impact-photo"></div>
+    </header>
+    <div class="impact-grid" id="impact-dimensions"></div>
+    <section class="panel highlight" aria-labelledby="impact-analysis-title">
+      <h2 id="impact-analysis-title">我的情境分析</h2>
+      <p id="impact-sign-in"><a id="impact-login">使用 Google 登入</a>後可請 Claude 依你輸入的情境分析。</p>
+      <div id="impact-claude" hidden>
+        <p class="muted">按下按鈕會把這則專題和你輸入的閱讀情境傳給 Claude。</p>
+        <button id="impact-claude-run" type="button">請 Claude 分析</button>
+        <div id="impact-claude-result" role="status"></div>
+      </div>
+    </section>
+    <p class="impact-source"><a id="impact-source">回理解包查看原始報導 ↗</a></p>
+  </article>
 </template>
 <template id="topics">
   <section class="topics">
@@ -104,13 +119,7 @@
         <p id="meaning"></p>
       </aside>
     </div>
-    <section class="panel highlight" id="impact"><h2>相關影響</h2><p id="impact-role" class="eyebrow"></p><p id="impact-text"></p><p id="impact-context" class="muted" hidden></p><a id="impact-identity">選擇閱讀身分 ↗</a>
-      <div id="impact-claude" hidden>
-        <p class="muted">按下分析後，會把專題與你選擇的閱讀情境交給 Claude。</p>
-        <button id="impact-claude-run" class="quiet" type="button">請 Claude 分析</button>
-        <p id="impact-claude-result" role="status"></p>
-      </div>
-    </section>
+    <a id="impact" class="impact-entry">輸入閱讀身分，查看相關影響 →</a>
     <section class="panel" id="myths"><h2>常見誤解</h2><details id="myth"><summary id="myth-title"></summary><p id="myth-copy"></p></details></section>
     <section class="panel highlight" id="questions">
       <h2>留言區</h2>

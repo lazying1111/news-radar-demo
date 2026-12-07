@@ -1,3 +1,4 @@
+import { impactGuides } from "./impact-guides.js?v=1";
 import { photoFigure } from "./photos.js?v=reader-flow-1";
 import { createMembership, bindFollow, openMember, showPublicQa } from "./member.js?v=reader-flow-1";
 import { openEditor } from "./editor.js?v=claude-1";
@@ -7,14 +8,12 @@ import { startDiscussion, firestoreDiscussion } from "./discussion.js?v=claude-1
 
 const params = new URLSearchParams(location.search);
 const legacy = { "#topics": "topics", "#story": "story", "#questions": "story" };
-const templates = ["entry", "identity", "topics", "story", "editor", "member", "follow", "qa"];
+const templates = ["entry", "identity", "impact-page", "topics", "story", "editor", "member", "follow", "qa"];
 const requestedPage = params.get("page") || legacy[location.hash];
 const page = templates.includes(requestedPage) ? requestedPage : "entry";
 const topic = topics.find(item => item.id === params.get("topic")) || topics[0];
 const pick = selector => document.querySelector(selector);
 const screen = pick("#screen");
-const roles = ["一般讀者", "學生", "上班族", "家長"];
-let role = readRole();
 let editorUpdates;
 let discussion;
 let memberView;
@@ -29,23 +28,6 @@ function isGuest() {
 function setEntry(value) {
   try { sessionStorage.setItem("news-radar-entry", value); }
   catch { /* Navigation still works when browser storage is disabled. */ }
-}
-
-function readRole() {
-  try {
-    const value = sessionStorage.getItem("news-radar-role");
-    return roles.includes(value) ? value : "一般讀者";
-  } catch {
-    return "一般讀者";
-  }
-}
-
-function setRole(value) {
-  try {
-    sessionStorage.setItem("news-radar-role", value);
-  } catch {
-    // The selected route and reading flow still work if storage is disabled.
-  }
 }
 
 function href(destination, article, anchor = "") {
@@ -66,27 +48,58 @@ function fill(selector, text) {
 
 
 
+function readContext() {
+  try { return sessionStorage.getItem("news-radar-impact-context") || ""; }
+  catch { return ""; }
+}
+
+function saveContext(value) {
+  try { sessionStorage.setItem("news-radar-impact-context", value); }
+  catch { /* The impact page still shows the general guide. */ }
+}
+
 function showIdentity() {
   const form = pick("#identity-form");
-  const proceed = params.get("topic") ? href("story", topic.id, "#impact") : href("topics");
+  const input = pick("#reader-context");
+  const proceed = href("impact-page", topic.id);
+  document.title = "輸入閱讀身分｜新聞雷達";
+  fill("#identity-topic", topic.title);
+  pick("#identity-back").href = href("story", topic.id);
   pick("#skip-identity").href = proceed;
-  pick("#skip-identity").addEventListener("click", () => {
-    setRole("一般讀者");
-    try { sessionStorage.removeItem("news-radar-context"); } catch {}
-  });
-  if (params.get("topic")) {
-    for (const input of form.querySelectorAll("input")) input.checked = input.value === role;
+  pick("#skip-identity").addEventListener("click", () => saveContext(""));
+  input.value = readContext();
+  for (const example of impactGuides[topic.id].examples) {
+    const button = element("button", example);
+    button.type = "button";
+    button.className = "quiet";
+    button.addEventListener("click", () => {
+      input.value = example;
+      input.focus();
+    });
+    pick("#identity-examples").append(button);
   }
   form.addEventListener("submit", event => {
     event.preventDefault();
-    const data = new FormData(form);
-    const value = data.get("role");
-    if (roles.includes(value)) setRole(value);
-    try {
-      sessionStorage.setItem("news-radar-context", JSON.stringify({ age: data.get("age"), area: data.get("area") }));
-    } catch {}
+    saveContext(input.value.trim());
     location.assign(proceed);
   });
+}
+
+function showImpact() {
+  document.title = "相關影響｜" + topic.title;
+  fill("#impact-topic", topic.title);
+  fill("#impact-reader", readContext() || "一般讀者");
+  pick("#impact-back").href = href("story", topic.id);
+  pick("#impact-edit").href = href("identity", topic.id);
+  pick("#impact-login").href = href("entry", topic.id) + "&return=impact";
+  pick("#impact-source").href = href("story", topic.id, "#original");
+  pick("#impact-photo").append(photoFigure(topic, "story-photo"));
+  for (const [title, explanation, example] of impactGuides[topic.id].dimensions) {
+    const card = element("section", "");
+    card.className = "panel impact-card";
+    card.append(element("h2", title), element("p", explanation), element("p", example));
+    pick("#impact-dimensions").append(card);
+  }
 }
 
 function showTopics() {
@@ -179,23 +192,28 @@ function bindClaudeImpact(session) {
     result.textContent = "正在分析閱讀情境…";
     let stage = "sign-in";
     try {
-      let context = {};
-      try { context = JSON.parse(sessionStorage.getItem("news-radar-context") || "{}") || {}; }
-      catch {}
       const token = await session.currentUser.getIdToken();
       stage = "connection";
       const response = await fetch(endpoint, {
         method: "POST",
         headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-        body: JSON.stringify({ topicId: topic.id, role, age: context.age || "", area: context.area || "" }),
+        body: JSON.stringify({ topicId: topic.id, role: "一般讀者", context: readContext(), format: "dimensions" }),
         signal: AbortSignal.timeout(22000)
       });
       stage = "response";
       const data = await response.json();
-      if (!response.ok || typeof data.summary !== "string") {
+      if (!response.ok || (!Array.isArray(data.dimensions) && typeof data.summary !== "string")) {
         throw Object.assign(new Error("Claude analysis unavailable"), { code: data.code, status: response.status });
       }
-      if (allowed) result.textContent = "Claude 分析 · " + data.summary;
+      if (allowed) {
+        if (Array.isArray(data.dimensions)) {
+          result.replaceChildren(...data.dimensions.map(({ title, text }) => {
+            const block = element("section", "");
+            block.append(element("h3", title), element("p", text));
+            return block;
+          }));
+        } else result.textContent = "Claude 分析 · " + data.summary;
+      }
     } catch (error) {
       console.warn("Claude analysis unavailable", stage, error.name, error.status || "", error.code || "");
       if (!allowed) return;
@@ -210,6 +228,7 @@ function bindClaudeImpact(session) {
   return value => {
     allowed = value;
     panel.hidden = !value;
+    pick("#impact-sign-in").hidden = value;
     if (!value) result.textContent = "";
   };
 }
@@ -219,7 +238,7 @@ function showStory() {
   pick("#edit-identity").href = href("identity", topic.id);
   fill("#story-title", topic.title);
   fill("#story-category", topic.category + " · 理解包");
-  pick("#impact-identity").href = href("identity", topic.id);
+  pick("#impact").href = href("identity", topic.id);
   pick("#story-follow-detail").href = href("follow", topic.id);
   pick("#story-qa").href = href("qa", topic.id);
   pick("#story-photo").append(photoFigure(topic, "story-photo"));
@@ -235,18 +254,6 @@ function showStory() {
     row.append(link);
     pick("#original").append(row);
   }
-  fill("#impact-role", role + "視角");
-  fill("#impact-text", topic.impacts[role]);
-  try {
-    const context = JSON.parse(sessionStorage.getItem("news-radar-context") || "{}");
-    const ageNotes = { "青少年": "可以從上下課、活動或家人安排看這個議題。", "成年": "可以對照工作安排與日常動線。", "退休生活": "可以從採買、就醫或休閒行程觀察影響。" };
-    const areaNotes = { "都市": "都市的服務密度通常較高，仍要看個別地點。", "郊區": "郊區可比較跨區移動所需時間。", "鄉鎮": "鄉鎮可先盤點距離較遠的替代服務。" };
-    const explanation = [ageNotes[context.age], areaNotes[context.area]].filter(Boolean).join(" ");
-    if (explanation) {
-      fill("#impact-context", "情境提示 · " + explanation);
-      pick("#impact-context").hidden = false;
-    }
-  } catch {}
   fill("#myth-title", topic.myth);
   fill("#myth-copy", topic.correction);
   if (location.hash === "#myths") pick("#myth").open = true;
@@ -280,13 +287,13 @@ function showEditor() {
 
 screen.append(pick("#" + page).content.cloneNode(true));
 pick("#guest")?.addEventListener("click", () => setEntry("guest"));
-({ identity: showIdentity, topics: showTopics, story: showStory, editor: showEditor }[page])?.();
+({ identity: showIdentity, "impact-page": showImpact, topics: showTopics, story: showStory, editor: showEditor }[page])?.();
 if (page === "member" || page === "follow") memberView = openMember(topics, topic, page, member, publicComments);
 if (page === "qa") {
   memberView = () => showPublicQa(topic, publicComments);
   memberView();
 }
-if (location.hash && page === "story") {
+if (location.hash && (page === "story" || page === "impact-page")) {
   const anchor = document.getElementById(location.hash.slice(1));
   if (anchor) requestAnimationFrame(() => anchor.scrollIntoView());
 }
@@ -312,7 +319,7 @@ async function connect() {
         try {
           if (!session.currentUser) await auth.signInWithPopup(session, new auth.GoogleAuthProvider());
           setEntry("google");
-          location.assign(href("topics"));
+          location.assign(params.get("return") === "impact" ? href("impact-page", topic.id) : href("topics"));
         } catch {
           fill("#login-feedback", "登入未完成，請再試一次，或使用訪客入口。");
           google.disabled = false;
