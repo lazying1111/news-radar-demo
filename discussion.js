@@ -1,4 +1,4 @@
-import { readEditorialState } from "./editor.js?v=reader-flow-1";
+import { readEditorialState } from "./editor.js?v=claude-1";
 
 const rootKey = "news-radar-discussion-v1";
 
@@ -133,7 +133,7 @@ export function startDiscussion(topic, member) {
       linkedCommentShown = true;
     }
     document.querySelector("#comment-mode").textContent = cloud
-      ? "登入後的新留言會公開顯示。請勿填寫個人資料。"
+      ? "登入後的新留言會公開顯示，並可能交由 Claude 協助分類與回覆。請勿填寫個人資料。"
       : "訪客留言儲存在此瀏覽器。登入後可加入公開討論。";
   }
 

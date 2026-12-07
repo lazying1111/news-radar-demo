@@ -81,8 +81,10 @@ export function openEditor(topics, topic) {
     }))
   ];
   const status = item => saved[item.id]?.status || "new";
-  const category = item => saved[item.id]?.category || (item.kind === "covered" && item.sample ? "unclear" : suggestedCategory(item.text));
-  const answer = item => saved[item.id]?.coverage || ({ covered: "answered", gap: "not-found" }[item.kind] || "unreviewed");
+  const aiCategory = item => Object.hasOwn(categories, item.aiTriage?.category) ? item.aiTriage.category : null;
+  const aiCoverage = item => Object.hasOwn(coverage, item.aiTriage?.coverage) ? item.aiTriage.coverage : null;
+  const category = item => saved[item.id]?.category || aiCategory(item) || (item.kind === "covered" && item.sample ? "unclear" : suggestedCategory(item.text));
+  const answer = item => saved[item.id]?.coverage || aiCoverage(item) || ({ covered: "answered", gap: "not-found" }[item.kind] || "unreviewed");
   const form = q("editor-form");
 
   function refreshDraft() {
@@ -125,7 +127,7 @@ export function openEditor(topics, topic) {
       button.append(
         node("span", [categories[category(item)], coverage[answer(item)], states[status(item)]].join(" · "), "queue-label"),
         node("strong", item.text),
-        node("small", item.source + " · " + item.signals + (item.sample ? " 則示範訊號" : " 則互動訊號"))
+        node("small", item.source + (aiCategory(item) ? " · Claude 建議" : "") + " · " + item.signals + (item.sample ? " 則示範訊號" : " 則互動訊號"))
       );
       button.addEventListener("click", () => {
         selected = item.id;

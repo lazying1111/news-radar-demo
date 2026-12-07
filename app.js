@@ -1,9 +1,9 @@
 import { photoFigure } from "./photos.js?v=reader-flow-1";
 import { createMembership, bindFollow, openMember, showPublicQa } from "./member.js?v=reader-flow-1";
-import { openEditor } from "./editor.js?v=reader-flow-1";
+import { openEditor } from "./editor.js?v=claude-1";
 import { firebaseConfig } from "./firebase-config.js";
 import { topics } from "./topics.js?v=reader-flow-1";
-import { startDiscussion, firestoreDiscussion } from "./discussion.js?v=reader-flow-1";
+import { startDiscussion, firestoreDiscussion } from "./discussion.js?v=claude-1";
 
 const params = new URLSearchParams(location.search);
 const legacy = { "#topics": "topics", "#story": "story", "#questions": "story" };
@@ -166,6 +166,44 @@ function showArticleTerms() {
   addEventListener("scroll", positionNote, { passive: true });
 }
 
+function bindClaudeImpact(firebase, base) {
+  const panel = pick("#impact-claude");
+  if (!panel) return () => {};
+  const button = pick("#impact-claude-run");
+  const result = pick("#impact-claude-result");
+  let allowed = false;
+  let loadFunctions;
+  button.addEventListener("click", async () => {
+    if (!allowed || button.disabled) return;
+    button.disabled = true;
+    result.textContent = "正在分析閱讀情境…";
+    try {
+      let context = {};
+      try { context = JSON.parse(sessionStorage.getItem("news-radar-context") || "{}") || {}; }
+      catch {}
+      loadFunctions ??= import(base + "/firebase-functions.js").catch(error => {
+        loadFunctions = null;
+        throw error;
+      });
+      const { getFunctions, httpsCallable } = await loadFunctions;
+      const call = httpsCallable(getFunctions(firebase, "asia-east1"), "explainReadingImpact", { timeout: 22000 });
+      const { data } = await call({ topicId: topic.id, role, age: context.age || "", area: context.area || "" });
+      if (allowed) result.textContent = "Claude 分析 · " + data.summary;
+    } catch (error) {
+      if (allowed) result.textContent = error.code === "functions/resource-exhausted"
+        ? "今天的 Claude 分析已達上限。"
+        : "Claude 目前無法連線，可以先看上方的情境提示。";
+    } finally {
+      button.disabled = false;
+    }
+  });
+  return value => {
+    allowed = value;
+    panel.hidden = !value;
+    if (!value) result.textContent = "";
+  };
+}
+
 function showStory() {
   document.title = topic.title + "｜新聞雷達";
   pick("#edit-identity").href = href("identity", topic.id);
@@ -255,6 +293,7 @@ async function connect() {
     ]);
     const firebase = app.initializeApp(firebaseConfig);
     const session = auth.getAuth(firebase);
+    const allowClaudeImpact = bindClaudeImpact(firebase, base);
     const db = firestore.getFirestore(firebase);
     if (google) {
       google.disabled = false;
@@ -287,11 +326,13 @@ async function connect() {
       }, () => {});
     }
     auth.onAuthStateChanged(session, user => {
-      member.account(user && !isGuest() ? user.uid : null);
+      const reader = user && !isGuest() ? user.uid : null;
+      member.account(reader);
+      allowClaudeImpact(Boolean(reader));
       logout.hidden = !user;
       fill("#account-status", user ? "Google 帳戶已登入" : "");
       if (google && user) google.textContent = "使用已登入的 Google 帳戶 →";
-      discussion?.connect(firestoreDiscussion(firestore, db, topic.id, user && !isGuest() ? user.uid : null));
+      discussion?.connect(firestoreDiscussion(firestore, db, topic.id, reader));
     });
   } catch {
     if (google) fill("#login-feedback", "Google 登入暫時無法使用，仍可使用訪客入口。");

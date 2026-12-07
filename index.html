@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#ffffff">
 <title>新聞雷達｜三人行</title>
 <link rel="stylesheet" href="./style.css?v=reader-flow-1">
-<script type="module" src="./app.js?v=reader-flow-1"></script>
+<script type="module" src="./app.js?v=claude-1"></script>
 </head>
 <body>
 <header class="wrap mast">
@@ -104,7 +104,13 @@
         <p id="meaning"></p>
       </aside>
     </div>
-    <section class="panel highlight" id="impact"><h2>相關影響</h2><p id="impact-role" class="eyebrow"></p><p id="impact-text"></p><p id="impact-context" class="muted" hidden></p><a id="impact-identity">選擇閱讀身分 ↗</a></section>
+    <section class="panel highlight" id="impact"><h2>相關影響</h2><p id="impact-role" class="eyebrow"></p><p id="impact-text"></p><p id="impact-context" class="muted" hidden></p><a id="impact-identity">選擇閱讀身分 ↗</a>
+      <div id="impact-claude" hidden>
+        <p class="muted">按下分析後，會把專題與你選擇的閱讀情境交給 Claude。</p>
+        <button id="impact-claude-run" class="quiet" type="button">請 Claude 分析</button>
+        <p id="impact-claude-result" role="status"></p>
+      </div>
+    </section>
     <section class="panel" id="myths"><h2>常見誤解</h2><details id="myth"><summary id="myth-title"></summary><p id="myth-copy"></p></details></section>
     <section class="panel highlight" id="questions">
       <h2>留言區</h2>
@@ -174,7 +180,7 @@
     <div class="editor-columns">
       <section class="panel" aria-labelledby="queue-title">
         <h2 id="queue-title">線索卡</h2>
-        <p class="muted">待分流優先，同狀態按訊號數排列。新版留言先以關鍵字提供分類建議，最終由編輯確認。</p>
+        <p class="muted">待分流優先，同狀態按訊號數排列。有 Claude 建議時會顯示來源，其他留言依關鍵字提示。最終由編輯確認。</p>
         <div class="editor-filters">
           <label>篩選<select id="queue-filter">
             <option value="all">全部線索</option><option value="gap">報導缺口</option><option value="covered">已有出處</option>

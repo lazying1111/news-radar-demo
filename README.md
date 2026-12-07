@@ -16,6 +16,20 @@
 
 推送到 GitHub 的 `main` 分支後，在 Settings → Pages 選擇 Deploy from a branch，來源填 `main` 和 `/docs`。
 
-## Claude 自動回覆
+## Claude 後端
 
-公開留言建立後，由 Firebase Function 檢查是否屬於可依議題資料回答的疑問。能回答時，結果會顯示在原留言下方。部署前需設定 CLAUDE_MODEL，並使用 Firebase Secret Manager 設定 ANTHROPIC_API_KEY。程式每日最多送出 30 個請求。金鑰只設定在伺服器端。
+Firebase 專案為 `news-demo-5bfb2`。後端有兩個入口：
+
+- `replyToDiscussion` 接收新公開留言、提供分流建議。具備足夠報導依據的提問才會自動回覆。編輯可以覆核及修改分類。
+- `explainReadingImpact` 由登入讀者主動發起，只送出專題與頁面上的預設情境選項。原有情境提示也可直接閱讀。
+
+兩個入口共用台灣時間每日 30 次 Claude API 請求上限。情境分析另有每日每帳戶 5 次上限。此上限只管理 Claude 請求次數。
+
+部署需要專案有權限的管理者先完成 Firebase Blaze 和 Secret Manager 的設定。管理者可在 Secret Manager 建立 `ANTHROPIC_API_KEY`，或使用 CLI 並在互動提示中輸入金鑰：
+
+```shell
+firebase functions:secrets:set ANTHROPIC_API_KEY --project news-demo-5bfb2
+firebase deploy --only functions:replyToDiscussion,functions:explainReadingImpact --project news-demo-5bfb2
+```
+
+`CLAUDE_MODEL` 預設為 `claude-haiku-4-5-20251001`，可依 API 帳戶供應的模型調整。金鑰由 Secret Manager 提供給後端函式。
