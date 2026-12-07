@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#ffffff">
 <title>新聞雷達｜三人行</title>
 <link rel="stylesheet" href="./style.css?v=impact-page-1">
-<script type="module" src="./app.js?v=impact-page-1"></script>
+<script type="module" src="./app.js?v=impact-auto-1"></script>
 </head>
 <body>
 <header class="wrap mast">
@@ -47,7 +47,7 @@
     <form id="identity-form">
       <label for="reader-context">你想從什麼身分看這則新聞？</label>
       <textarea id="reader-context" name="context" rows="3" maxlength="80" aria-describedby="identity-help"></textarea>
-      <p id="identity-help" class="muted">可以寫角色和生活情境，最多 80 字。請省略姓名、學校與地址。</p>
+      <p id="identity-help" class="muted">可以寫角色和生活情境，最多 80 字。請省略姓名、學校與地址。已登入時，送出後會將專題與閱讀情境交給 Claude 產生分析。</p>
       <div class="impact-examples">
         <p>輸入範例</p>
         <div class="actions" id="identity-examples"></div>
@@ -66,10 +66,8 @@
     <div class="impact-grid" id="impact-dimensions"></div>
     <section class="panel highlight" aria-labelledby="impact-analysis-title">
       <h2 id="impact-analysis-title">我的情境分析</h2>
-      <p id="impact-sign-in"><a id="impact-login">使用 Google 登入</a>後可請 Claude 依你輸入的情境分析。</p>
+      <p id="impact-sign-in"><a id="impact-login">使用 Google 登入</a>後，Claude 會根據這則專題和你輸入的閱讀情境自動產生分析。</p>
       <div id="impact-claude" hidden>
-        <p class="muted">按下按鈕會把這則專題和你輸入的閱讀情境傳給 Claude。</p>
-        <button id="impact-claude-run" type="button">請 Claude 分析</button>
         <div id="impact-claude-result" role="status"></div>
       </div>
     </section>

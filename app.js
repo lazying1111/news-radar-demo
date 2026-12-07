@@ -179,25 +179,55 @@ function showArticleTerms() {
   addEventListener("scroll", positionNote, { passive: true });
 }
 
-function bindClaudeImpact(session) {
+function bindClaudeImpact() {
   const panel = pick("#impact-claude");
   if (!panel) return () => {};
-  const button = pick("#impact-claude-run");
   const result = pick("#impact-claude-result");
-  let allowed = false;
+  const signIn = pick("#impact-sign-in");
+  const context = readContext();
+  let activeUid = null;
   const endpoint = "https://news-radar-claude.1234567890minnie.workers.dev/impact";
-  button.addEventListener("click", async () => {
-    if (!allowed || button.disabled) return;
-    button.disabled = true;
+  function showAnalysis(data) {
+    if (Array.isArray(data.dimensions)) {
+      result.replaceChildren(...data.dimensions.map(({ title, text }) => {
+        const block = element("section", "");
+        block.append(element("h3", title), element("p", text));
+        return block;
+      }));
+    } else result.textContent = "Claude 分析 · " + data.summary;
+  }
+
+  return async user => {
+    const uid = user?.uid || null;
+    if (activeUid === uid) return;
+    activeUid = uid;
+    panel.hidden = !user;
+    signIn.hidden = Boolean(user);
+    result.textContent = "";
+    if (!user) return;
+
+    const cacheKey = "news-radar-analysis:" + JSON.stringify([uid, topic.id, context]);
+    let cached;
+    try { cached = JSON.parse(sessionStorage.getItem(cacheKey)); } catch {}
+    if (cached?.data) {
+      showAnalysis(cached.data);
+      return;
+    }
+    if (cached?.started > Date.now() - 30000) {
+      result.textContent = "上一筆分析剛送出。若你在分析中離開頁面，請等約 30 秒後重新整理。";
+      return;
+    }
+
+    try { sessionStorage.setItem(cacheKey, JSON.stringify({ started: Date.now() })); } catch {}
     result.textContent = "正在分析閱讀情境…";
     let stage = "sign-in";
     try {
-      const token = await session.currentUser.getIdToken();
+      const token = await user.getIdToken();
       stage = "connection";
       const response = await fetch(endpoint, {
         method: "POST",
         headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-        body: JSON.stringify({ topicId: topic.id, role: "一般讀者", context: readContext(), format: "dimensions" }),
+        body: JSON.stringify({ topicId: topic.id, role: "一般讀者", context, format: "dimensions" }),
         signal: AbortSignal.timeout(22000)
       });
       stage = "response";
@@ -205,31 +235,17 @@ function bindClaudeImpact(session) {
       if (!response.ok || (!Array.isArray(data.dimensions) && typeof data.summary !== "string")) {
         throw Object.assign(new Error("Claude analysis unavailable"), { code: data.code, status: response.status });
       }
-      if (allowed) {
-        if (Array.isArray(data.dimensions)) {
-          result.replaceChildren(...data.dimensions.map(({ title, text }) => {
-            const block = element("section", "");
-            block.append(element("h3", title), element("p", text));
-            return block;
-          }));
-        } else result.textContent = "Claude 分析 · " + data.summary;
-      }
+      try { sessionStorage.setItem(cacheKey, JSON.stringify({ data })); } catch {}
+      if (activeUid === uid) showAnalysis(data);
     } catch (error) {
       console.warn("Claude analysis unavailable", stage, error.name, error.status || "", error.code || "");
-      if (!allowed) return;
+      try { sessionStorage.removeItem(cacheKey); } catch {}
+      if (activeUid !== uid) return;
       if (error.code === "resource-exhausted") result.textContent = "今天的 Claude 分析已達上限。";
       else if (stage === "sign-in" || error.code === "unauthenticated") result.textContent = "登入驗證失敗，請重新登入後再試。";
       else if (stage === "connection") result.textContent = "瀏覽器目前連不到 Claude 分析服務，請稍後再試。";
       else result.textContent = "Claude 目前無法產生分析，可以先看上方的情境提示。";
-    } finally {
-      button.disabled = false;
     }
-  });
-  return value => {
-    allowed = value;
-    panel.hidden = !value;
-    pick("#impact-sign-in").hidden = value;
-    if (!value) result.textContent = "";
   };
 }
 
@@ -310,7 +326,7 @@ async function connect() {
     ]);
     const firebase = app.initializeApp(firebaseConfig);
     const session = auth.getAuth(firebase);
-    const allowClaudeImpact = bindClaudeImpact(session);
+    const updateClaudeImpact = bindClaudeImpact();
     const db = firestore.getFirestore(firebase);
     if (google) {
       google.disabled = false;
@@ -345,7 +361,7 @@ async function connect() {
     auth.onAuthStateChanged(session, user => {
       const reader = user && !isGuest() ? user.uid : null;
       member.account(reader);
-      allowClaudeImpact(Boolean(reader));
+      updateClaudeImpact(reader ? user : null);
       logout.hidden = !user;
       fill("#account-status", user ? "Google 帳戶已登入" : "");
       if (google && user) google.textContent = "使用已登入的 Google 帳戶 →";
