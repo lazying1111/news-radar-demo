@@ -1,4 +1,4 @@
-import { readEditorialState } from "./editor.js?v=reader-flow-1";
+import { readEditorialState } from "./editor.js?v=demo-1";
 
 const storagePrefix = "news-radar-members-v1:";
 const channels = { instant: "即時", daily: "每日摘要", weekly: "每週摘要" };
@@ -55,6 +55,13 @@ export function createMembership() {
         topicId: topic.id, id: comment.id, text: comment.text, remote: !comment.sample && !comment.local, coverage: comment.coverage || ""
       };
       save();
+    },
+    updateQuestionCoverage(topic, id, coverage) {
+      const record = state.questions[topic.id + "/" + id];
+      if (record && record.coverage !== coverage) {
+        record.coverage = coverage;
+        save();
+      }
     },
     unwatch(topic, id) { delete state.questions[topic.id + "/" + id]; save(); },
     frequency(value) { if (Object.hasOwn(channels, value)) { state.frequency = value; save(); } },

@@ -1,3 +1,5 @@
+import { readReportAnswers } from "./question-answer.js?v=demo-1";
+
 const stateKey = topic => "news-radar-editor-v1:" + topic;
 const states = { new: "待分流", assigned: "待查核", published: "已整理成問答", archived: "已略過" };
 
@@ -70,21 +72,28 @@ export function openEditor(topics, topic) {
   let selected = "";
   let shared = [];
   const sample = seeded(topic);
-  const localData = read("news-radar-discussion-v1:" + topic.id, {});
-  const local = Array.isArray(localData.entries) ? localData.entries : [];
-  const rows = () => [
-    ...sample,
-    ...local.map(item => ({ ...item, kind: "review", signals: 1, source: "此瀏覽器留言", context: "請先核對報導是否足以回答。" })),
-    ...shared.map(item => ({
-      ...item, kind: item.aiReply ? "covered" : "review", signals: (item.likeCount || 0) + 1,
-      source: "公開留言", context: item.aiReply || "公開留言已匯入，請核對原文後再決定下一步。", readOnly: true
-    }))
-  ];
+  const discussionKey = "news-radar-discussion-v1:" + topic.id;
+  const rows = () => {
+    const localData = read(discussionKey, {});
+    const local = Array.isArray(localData.entries) ? localData.entries : [];
+    const answers = readReportAnswers(discussionKey);
+    return [
+      ...sample,
+      ...local.map(item => ({ ...item, kind: "review", signals: 1, source: "此瀏覽器留言", context: "請先核對報導是否足以回答。" })),
+      ...shared.map(item => ({
+        ...item, kind: item.aiReply ? "covered" : "review", signals: (item.likeCount || 0) + 1,
+        source: "公開留言", context: item.aiReply || "公開留言已匯入，請核對原文後再決定下一步。", readOnly: true
+      }))
+    ].map(item => {
+      const report = answers[item.id];
+      return report ? { ...item, report, context: report.answer, kind: { answered: "covered", partial: "gap", "not-found": "gap" }[report.coverage] || item.kind } : item;
+    });
+  };
   const status = item => saved[item.id]?.status || "new";
   const aiCategory = item => Object.hasOwn(categories, item.aiTriage?.category) ? item.aiTriage.category : null;
   const aiCoverage = item => Object.hasOwn(coverage, item.aiTriage?.coverage) ? item.aiTriage.coverage : null;
   const category = item => saved[item.id]?.category || aiCategory(item) || (item.kind === "covered" && item.sample ? "unclear" : suggestedCategory(item.text));
-  const answer = item => saved[item.id]?.coverage || aiCoverage(item) || ({ covered: "answered", gap: "not-found" }[item.kind] || "unreviewed");
+  const answer = item => saved[item.id]?.coverage || item.report?.coverage || aiCoverage(item) || ({ covered: "answered", gap: "not-found" }[item.kind] || "unreviewed");
   const form = q("editor-form");
 
   function refreshDraft() {
@@ -127,7 +136,7 @@ export function openEditor(topics, topic) {
       button.append(
         node("span", [categories[category(item)], coverage[answer(item)], states[status(item)]].join(" · "), "queue-label"),
         node("strong", item.text),
-        node("small", item.source + (aiCategory(item) ? " · Claude 建議" : "") + " · " + item.signals + (item.sample ? " 則示範訊號" : " 則互動訊號"))
+        node("small", item.source + (item.report?.example ? " · 報導對照示範" : item.report || aiCategory(item) ? " · Claude 建議" : "") + " · " + item.signals + (item.sample ? " 則示範訊號" : " 則互動訊號"))
       );
       button.addEventListener("click", () => {
         selected = item.id;
@@ -153,11 +162,24 @@ export function openEditor(topics, topic) {
     q("editor-preview").replaceChildren(...(published.length ? published : [node("p", "整理完成的問答會出現在這裡。")]));
   }
 
+  window.addEventListener("storage", event => {
+    if (event.key !== discussionKey && event.key !== discussionKey + ":answers") return;
+    render();
+    const item = rows().find(entry => entry.id === selected);
+    if (item?.report) {
+      q("case-context").textContent = item.context;
+      q("case-coverage").textContent = coverage[answer(item)];
+    }
+  });
   q("queue-filter").addEventListener("change", () => render());
   q("queue-search").addEventListener("input", () => render());
   q("case-suggest").addEventListener("click", () => {
     const item = rows().find(entry => entry.id === selected);
-    if (item?.kind === "covered") {
+    if (item?.report) {
+      q("case-note").value = item.report.answer;
+      q("case-source").value = topic.sources[item.report.source - 1]?.[1] || "";
+      q("case-answer").value = answer(item);
+    } else if (item?.kind === "covered") {
       q("case-note").value = item.context;
       q("case-source").value = topic.sources[0][1];
     } else {

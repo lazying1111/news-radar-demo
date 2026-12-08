@@ -1,10 +1,10 @@
 import { impactGuides } from "./impact-guides.js?v=1";
 import { photoFigure } from "./photos.js?v=reader-flow-1";
-import { createMembership, bindFollow, openMember, showPublicQa } from "./member.js?v=reader-questions-1";
-import { openEditor } from "./editor.js?v=claude-1";
+import { createMembership, bindFollow, openMember, showPublicQa } from "./member.js?v=demo-1";
+import { openEditor } from "./editor.js?v=demo-1";
 import { firebaseConfig } from "./firebase-config.js";
-import { topics } from "./topics.js?v=reader-questions-1";
-import { startDiscussion, firestoreDiscussion } from "./discussion.js?v=reader-questions-1";
+import { topics } from "./topics.js?v=demo-1";
+import { startDiscussion, firestoreDiscussion } from "./discussion.js?v=demo-1";
 
 const params = new URLSearchParams(location.search);
 const legacy = { "#topics": "topics", "#story": "story", "#questions": "story" };
@@ -241,7 +241,7 @@ function bindClaudeImpact() {
       console.warn("Claude analysis unavailable", stage, error.name, error.status || "", error.code || "");
       try { sessionStorage.removeItem(cacheKey); } catch {}
       if (activeUid !== uid) return;
-      if (error.code === "resource-exhausted") result.textContent = "今天的 Claude 分析已達上限。";
+      if (error.code === "resource-exhausted") result.textContent = "今天的 Claude 分析已達上限。可先看上方的專題整理，或在台灣時間午夜後再試。";
       else if (stage === "sign-in" || error.code === "unauthenticated") result.textContent = "登入驗證失敗，請重新登入後再試。";
       else if (stage === "connection") result.textContent = "瀏覽器目前連不到 Claude 分析服務，請稍後再試。";
       else result.textContent = "Claude 目前無法產生分析，可以先看上方的情境提示。";

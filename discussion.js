@@ -1,5 +1,5 @@
-import { answerFromReports, coverageLabels, reportExample } from "./question-answer.js?v=1";
-import { readEditorialState } from "./editor.js?v=claude-1";
+import { answerFromReports, coverageLabels, questionExamples, readReportAnswers } from "./question-answer.js?v=demo-1";
+import { readEditorialState } from "./editor.js?v=demo-1";
 
 const rootKey = "news-radar-discussion-v1";
 
@@ -14,7 +14,7 @@ export function startDiscussion(topic, member, loginToWatch) {
   const list = document.querySelector("#discussion");
   const form = document.querySelector("#comment-form");
   const input = form.querySelector("textarea");
-  const submit = form.querySelector("button");
+  const submit = form.querySelector('button[type="submit"]');
   const status = document.querySelector("#comment-status");
   const replyTo = document.querySelector("#reply-target");
   const key = rootKey + ":" + topic.id;
@@ -28,8 +28,20 @@ export function startDiscussion(topic, member, loginToWatch) {
   let entries = Array.isArray(stored.entries) ? stored.entries : [];
   let likes = new Set(Array.isArray(stored.likes) ? stored.likes : []);
   const answerKey = key + ":answers";
-  let answers;
-  try { answers = JSON.parse(localStorage.getItem(answerKey)) || {}; } catch { answers = {}; }
+  let answers = readReportAnswers(key);
+  const examples = questionExamples(topic);
+  const answerFor = entry => answers[entry.id] || (entry.sample ? examples.find(item => item.question === entry.text) : null);
+  const examplesBox = document.querySelector("#question-examples");
+  for (const example of examples) {
+    const button = node("button", example.question, "quiet");
+    button.type = "button";
+    button.addEventListener("click", () => {
+      choose(null);
+      input.value = example.question;
+      input.focus();
+    });
+    examplesBox.append(button);
+  }
   const pendingAnswers = new Set();
   let remote = [];
   let chosen = null;
@@ -59,7 +71,7 @@ export function startDiscussion(topic, member, loginToWatch) {
     const localEntry = entry.sample || entry.local;
     const active = localEntry ? likes.has(entry.id) : Boolean(entry.liked);
     const name = entry.sample ? "示範提問" : localEntry ? "讀者 · 此瀏覽器" : "讀者";
-    const answer = Object.hasOwn(answers, entry.id) ? answers[entry.id] : entry.sample && topic.id === "drivers" ? reportExample : null;
+    const answer = answerFor(entry);
     const like = node("button", (active ? "♥" : "♡") + " " + (entry.likeCount || 0), "quiet");
     const reply = node("button", "回覆", "quiet");
     like.type = reply.type = "button";
@@ -170,9 +182,11 @@ export function startDiscussion(topic, member, loginToWatch) {
     submit.disabled = true;
     try {
       const payload = { text, parentId: parent?.id || "", likeCount: 0 };
+      const example = !parent && examples.find(item => item.question === text);
       let saved;
-      if (cloud && !parent?.local && !parent?.sample) {
+      if (cloud && !example && !parent?.local && !parent?.sample) {
         saved = { ...payload, id: (await cloud.post(payload)).id };
+        if (!remote.some(entry => entry.id === saved.id)) remote = [saved, ...remote];
       } else {
         saved = { ...payload, id: crypto.randomUUID(), local: true };
         persist([...entries, saved], likes);
@@ -180,7 +194,11 @@ export function startDiscussion(topic, member, loginToWatch) {
       input.value = "";
       choose(null);
       status.textContent = parent ? "已送出回覆。" : "已送出留言。";
-      if (!parent && /[？?]/.test(text)) void addAnswer(saved);
+      if (example) {
+        saveAnswer(saved, example);
+        render();
+      } else if (!parent && /[？?]/.test(text)) void addAnswer(saved);
+      else render();
     } catch {
       status.textContent = "目前無法發布，請稍後再試。";
     } finally {
@@ -188,12 +206,17 @@ export function startDiscussion(topic, member, loginToWatch) {
     }
   });
 
+  function saveAnswer(entry, answer) {
+    answers = { ...readReportAnswers(key), ...answers, [entry.id]: answer };
+    try { localStorage.setItem(answerKey, JSON.stringify(answers)); } catch {}
+    member.updateQuestionCoverage(topic, entry.id, answer.coverage);
+  }
+
   async function addAnswer(entry) {
     pendingAnswers.add(entry.id);
     render();
     try {
-      answers[entry.id] = await answerFromReports(topic, entry.text);
-      try { localStorage.setItem(answerKey, JSON.stringify(answers)); } catch {}
+      saveAnswer(entry, await answerFromReports(topic, entry.text));
     } catch (error) {
       status.textContent = error.code === "resource-exhausted"
         ? "今天的 AI 提問已達上限，仍可追蹤這則問題。"
@@ -211,7 +234,7 @@ export function startDiscussion(topic, member, loginToWatch) {
     const entry = [seed, ...entries, ...remote].find(item => pending === topic.id + "/" + item.id);
     if (!entry) return;
     try { sessionStorage.removeItem("news-radar-pending-question"); } catch {}
-    const answer = answers[entry.id] || (entry.sample && topic.id === "drivers" ? reportExample : null);
+    const answer = answerFor(entry);
     member.watch(topic, { ...entry, coverage: answer?.coverage });
     status.textContent = "已加入會員專區。";
   }

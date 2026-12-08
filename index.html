@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#ffffff">
 <title>新聞雷達｜三人行</title>
 <link rel="stylesheet" href="./style.css?v=impact-page-1">
-<script type="module" src="./app.js?v=reader-questions-2"></script>
+<script type="module" src="./app.js?v=demo-1"></script>
 </head>
 <body>
 <header class="wrap mast">
@@ -125,6 +125,8 @@
       <p id="comment-mode" class="muted"></p>
       <form id="comment-form">
         <div id="reply-target" hidden><span></span> <button type="button" class="quiet">取消回覆</button></div>
+        <p>示範問題（點選帶入，送出後立即顯示附來源的參考回答）</p>
+        <div id="question-examples" class="actions impact-examples" aria-label="示範問題"></div>
         <label for="comment-text">留言或提問</label>
         <textarea aria-describedby="comment-mode" id="comment-text" required maxlength="500" rows="3" placeholder="寫下你的留言"></textarea>
         <button type="submit">送出</button>
