@@ -1,3 +1,4 @@
+import { answerFromReports, coverageLabels, reportExample } from "./question-answer.js?v=1";
 import { readEditorialState } from "./editor.js?v=claude-1";
 
 const rootKey = "news-radar-discussion-v1";
@@ -9,7 +10,7 @@ function node(tag, text, className) {
   return el;
 }
 
-export function startDiscussion(topic, member) {
+export function startDiscussion(topic, member, loginToWatch) {
   const list = document.querySelector("#discussion");
   const form = document.querySelector("#comment-form");
   const input = form.querySelector("textarea");
@@ -26,6 +27,10 @@ export function startDiscussion(topic, member) {
   }
   let entries = Array.isArray(stored.entries) ? stored.entries : [];
   let likes = new Set(Array.isArray(stored.likes) ? stored.likes : []);
+  const answerKey = key + ":answers";
+  let answers;
+  try { answers = JSON.parse(localStorage.getItem(answerKey)) || {}; } catch { answers = {}; }
+  const pendingAnswers = new Set();
   let remote = [];
   let chosen = null;
   let linkedCommentShown = false;
@@ -53,7 +58,8 @@ export function startDiscussion(topic, member) {
     article.id = "comment-" + entry.id;
     const localEntry = entry.sample || entry.local;
     const active = localEntry ? likes.has(entry.id) : Boolean(entry.liked);
-    const name = entry.sample ? "示範留言" : localEntry ? "訪客 · 此瀏覽器" : "讀者";
+    const name = entry.sample ? "示範提問" : localEntry ? "讀者 · 此瀏覽器" : "讀者";
+    const answer = Object.hasOwn(answers, entry.id) ? answers[entry.id] : entry.sample && topic.id === "drivers" ? reportExample : null;
     const like = node("button", (active ? "♥" : "♡") + " " + (entry.likeCount || 0), "quiet");
     const reply = node("button", "回覆", "quiet");
     like.type = reply.type = "button";
@@ -86,9 +92,10 @@ export function startDiscussion(topic, member) {
     watch.type = "button";
     watch.setAttribute("aria-pressed", String(watching));
     watch.addEventListener("click", () => {
+      if (!member.signedIn()) return loginToWatch(entry.id);
       if (watching) member.unwatch(topic, entry.id);
-      else member.watch(topic, entry);
-      status.textContent = watching ? "已取消追蹤。" : "已加入我的議題。";
+      else member.watch(topic, { ...entry, coverage: answer?.coverage });
+      status.textContent = watching ? "已取消追蹤。" : "已加入會員專區。";
     });
     actions.append(like, reply, watch);
     article.append(node("b", name, "comment-name"), node("p", entry.text), actions);
@@ -102,7 +109,25 @@ export function startDiscussion(topic, member) {
       preview.append(node("b", "編輯回覆 · 示範"), node("p", note.text), citation);
       article.append(preview);
     }
-    if (entry.aiReply) {
+    if (answer) {
+      const panel = node("aside", "", "ai-reply");
+      const label = answer.example ? "報導對照 · 示範" : "AI 報導對照 · Claude";
+      panel.append(node("b", label + "｜" + coverageLabels[answer.coverage]), node("p", answer.answer));
+      const source = topic.sources[answer.source - 1];
+      if (source) {
+        const link = node("a", source[0] + " ↗");
+        link.href = source[1];
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        panel.append("出處　", link);
+      }
+      article.append(panel);
+    } else if (pendingAnswers.has(entry.id)) {
+      const loading = node("p", "正在比對既有報導…", "muted");
+      loading.setAttribute("role", "status");
+      article.append(loading);
+    }
+    if (!answer && entry.aiReply) {
       const ai = node("aside", "", "ai-reply");
       ai.append(node("b", "AI 回覆 · Claude"), node("p", entry.aiReply));
       article.append(ai);
@@ -133,8 +158,8 @@ export function startDiscussion(topic, member) {
       linkedCommentShown = true;
     }
     document.querySelector("#comment-mode").textContent = cloud
-      ? "登入後的新留言會公開顯示，並可能交由 Claude 協助分類與回覆。請勿填寫個人資料。"
-      : "訪客留言儲存在此瀏覽器。登入後可加入公開討論。";
+      ? "新留言會公開顯示。含問號的主留言會交給 Claude 比對報導，請勿填寫個人資料。"
+      : "讀者留言儲存在此瀏覽器。含問號的主留言會交給 Claude 比對報導，請勿填寫個人資料。追蹤問題時需登入。";
   }
 
   form.addEventListener("submit", async event => {
@@ -145,17 +170,17 @@ export function startDiscussion(topic, member) {
     submit.disabled = true;
     try {
       const payload = { text, parentId: parent?.id || "", likeCount: 0 };
+      let saved;
       if (cloud && !parent?.local && !parent?.sample) {
-        const saved = await cloud.post(payload);
-        member.watch(topic, { ...payload, id: saved.id });
+        saved = { ...payload, id: (await cloud.post(payload)).id };
       } else {
-        const saved = { ...payload, id: crypto.randomUUID(), local: true };
+        saved = { ...payload, id: crypto.randomUUID(), local: true };
         persist([...entries, saved], likes);
-        member.watch(topic, saved);
       }
       input.value = "";
       choose(null);
-      status.textContent = parent ? "已送出回覆。" : "已發布留言。";
+      status.textContent = parent ? "已送出回覆。" : "已送出留言。";
+      if (!parent && /[？?]/.test(text)) void addAnswer(saved);
     } catch {
       status.textContent = "目前無法發布，請稍後再試。";
     } finally {
@@ -163,7 +188,35 @@ export function startDiscussion(topic, member) {
     }
   });
 
-  member.subscribe(render);
+  async function addAnswer(entry) {
+    pendingAnswers.add(entry.id);
+    render();
+    try {
+      answers[entry.id] = await answerFromReports(topic, entry.text);
+      try { localStorage.setItem(answerKey, JSON.stringify(answers)); } catch {}
+    } catch (error) {
+      status.textContent = error.code === "resource-exhausted"
+        ? "今天的 AI 提問已達上限，仍可追蹤這則問題。"
+        : "AI 暫時無法比對這則問題，仍可追蹤。";
+    } finally {
+      pendingAnswers.delete(entry.id);
+      render();
+    }
+  }
+
+  function restoreWatch() {
+    if (!member.signedIn()) return;
+    let pending;
+    try { pending = sessionStorage.getItem("news-radar-pending-question"); } catch {}
+    const entry = [seed, ...entries, ...remote].find(item => pending === topic.id + "/" + item.id);
+    if (!entry) return;
+    try { sessionStorage.removeItem("news-radar-pending-question"); } catch {}
+    const answer = answers[entry.id] || (entry.sample && topic.id === "drivers" ? reportExample : null);
+    member.watch(topic, { ...entry, coverage: answer?.coverage });
+    status.textContent = "已加入會員專區。";
+  }
+
+  member.subscribe(() => { render(); restoreWatch(); });
   render();
   return {
     connect(reader) {
@@ -172,6 +225,7 @@ export function startDiscussion(topic, member) {
       stop = reader.subscribe(records => {
         remote = records;
         render();
+        restoreWatch();
       }, () => {
         status.textContent = "公開留言目前無法載入。";
       });

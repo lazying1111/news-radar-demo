@@ -1,10 +1,10 @@
 import { impactGuides } from "./impact-guides.js?v=1";
 import { photoFigure } from "./photos.js?v=reader-flow-1";
-import { createMembership, bindFollow, openMember, showPublicQa } from "./member.js?v=reader-flow-1";
+import { createMembership, bindFollow, openMember, showPublicQa } from "./member.js?v=reader-questions-1";
 import { openEditor } from "./editor.js?v=claude-1";
 import { firebaseConfig } from "./firebase-config.js";
-import { topics } from "./topics.js?v=reader-flow-1";
-import { startDiscussion, firestoreDiscussion } from "./discussion.js?v=claude-1";
+import { topics } from "./topics.js?v=reader-questions-1";
+import { startDiscussion, firestoreDiscussion } from "./discussion.js?v=reader-questions-1";
 
 const params = new URLSearchParams(location.search);
 const legacy = { "#topics": "topics", "#story": "story", "#questions": "story" };
@@ -273,7 +273,9 @@ function showStory() {
   fill("#myth-title", topic.myth);
   fill("#myth-copy", topic.correction);
   if (location.hash === "#myths") pick("#myth").open = true;
-  discussion = startDiscussion(topic, member);
+  discussion = startDiscussion(topic, member, (id) => {
+    location.assign(href("entry", topic.id) + "&return=question&watch=" + encodeURIComponent(id));
+  });
 }
 
 function showDiagrams() {
@@ -335,9 +337,16 @@ async function connect() {
         try {
           if (!session.currentUser) await auth.signInWithPopup(session, new auth.GoogleAuthProvider());
           setEntry("google");
-          location.assign(params.get("return") === "impact" ? href("impact-page", topic.id) : href("topics"));
+          const destination = params.get("return");
+          const watch = params.get("watch");
+          if (destination === "question" && /^[w-]{1,80}$/.test(watch || "")) {
+            try { sessionStorage.setItem("news-radar-pending-question", topic.id + "/" + watch); } catch {}
+            location.assign(href("story", topic.id, "#comment-" + watch));
+          } else if (destination === "member") location.assign(href("member"));
+          else if (destination === "impact") location.assign(href("impact-page", topic.id));
+          else location.assign(href("topics"));
         } catch {
-          fill("#login-feedback", "登入未完成，請再試一次，或使用訪客入口。");
+          fill("#login-feedback", "登入未完成，請再試一次，或使用讀者端。");
           google.disabled = false;
         }
       });
@@ -361,6 +370,10 @@ async function connect() {
     auth.onAuthStateChanged(session, user => {
       const reader = user && !isGuest() ? user.uid : null;
       member.account(reader);
+      if (page === "member") {
+        pick("#member-login").hidden = Boolean(reader);
+        pick("#member-content").hidden = !reader;
+      }
       updateClaudeImpact(reader ? user : null);
       logout.hidden = !user;
       fill("#account-status", user ? "Google 帳戶已登入" : "");

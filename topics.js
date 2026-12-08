@@ -33,7 +33,7 @@ export const topics = [
     },
     myth: "一班車沒發車，整條路線就停駛了嗎？",
     correction: "脫班是單一班次沒有依計畫發車。整條路線是否停駛，要看交通機關或業者公告。",
-    example: "看到班次沒發車時，哪裡能確認是臨時脫班還是改班表？"
+    example: "我每天搭的那班公車，會不會減班？"
   },
   {
     id: "marine-debris",

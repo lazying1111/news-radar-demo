@@ -6,12 +6,12 @@
 <meta name="theme-color" content="#ffffff">
 <title>新聞雷達｜三人行</title>
 <link rel="stylesheet" href="./style.css?v=impact-page-1">
-<script type="module" src="./app.js?v=impact-auto-1"></script>
+<script type="module" src="./app.js?v=reader-questions-1"></script>
 </head>
 <body>
 <header class="wrap mast">
   <a class="brand" href="./"><span aria-hidden="true">✿</span> 新聞雷達</a>
-  <nav class="mast-nav" aria-label="網站導覽"><a href="?page=topics">專題集</a><a href="?page=member">我的議題</a></nav>
+  <nav class="mast-nav" aria-label="網站導覽"><a href="?page=topics">專題集</a><a href="?page=member">會員專區</a></nav>
   <span id="account-status" class="muted"></span>
   <button id="logout" class="quiet" hidden>登出</button>
 </header>
@@ -32,7 +32,7 @@
     </div>
     <div class="entry-actions">
       <button id="google" type="button">使用 Google 登入 <span aria-hidden="true">↗</span></button>
-      <a id="guest" class="button quiet" href="?page=topics">訪客 <span aria-hidden="true">→</span></a>
+      <a id="guest" class="button quiet" href="?page=topics">讀者端 <span aria-hidden="true">→</span></a>
       <a class="button quiet" href="?page=editor">UDN 編輯入口 <span aria-hidden="true">→</span></a>
       <p class="muted">UDN 編輯入口為競賽示範。</p>
       <p id="login-feedback" role="status"></p>
@@ -125,8 +125,8 @@
       <p id="comment-mode" class="muted"></p>
       <form id="comment-form">
         <div id="reply-target" hidden><span></span> <button type="button" class="quiet">取消回覆</button></div>
-        <label for="comment-text">留言</label>
-        <textarea id="comment-text" required maxlength="500" rows="3" placeholder="寫下你的留言"></textarea>
+        <label for="comment-text">留言或提問</label>
+        <textarea aria-describedby="comment-mode" id="comment-text" required maxlength="500" rows="3" placeholder="寫下你的留言"></textarea>
         <button type="submit">送出</button>
         <p id="comment-status" role="status"></p>
       </form>
@@ -135,8 +135,9 @@
   </article>
 </template>
 <template id="member">
-  <section class="standalone member-page">
-    <p class="eyebrow">會員閱讀</p><h1>我的議題</h1>
+  <section class="standalone member-page" id="member-login" hidden><h1>會員專區</h1><p>登入後可查看你追蹤的問題與議題。</p><a class="button" href="?page=entry&amp;return=member">使用 Google 登入</a></section>
+  <section class="standalone member-page" id="member-content" hidden>
+    <p class="eyebrow">會員閱讀</p><h1>會員專區</h1>
     <p class="member-summary" id="member-summary"></p>
     <p class="muted">收藏和通知偏好保存在此瀏覽器。通知可在本頁查看。</p>
     <div class="actions"><a class="button" href="?page=topics">探索專題</a><button id="member-demo" class="quiet" type="button">載入示範追蹤</button></div>
@@ -155,7 +156,7 @@
 </template>
 <template id="follow">
   <section class="standalone member-page">
-    <nav class="breadcrumbs" aria-label="追蹤頁導覽"><a href="?page=member">← 我的議題</a><a href="?page=topics">專題集</a></nav>
+    <nav class="breadcrumbs" aria-label="追蹤頁導覽"><a href="?page=member">← 會員專區</a><a href="?page=topics">專題集</a></nav>
     <h1 id="follow-title"></h1>
     <section class="panel"><h2>一句話現況</h2><p id="follow-situation"></p><p><a id="follow-source">資料來源 ↗</a> · <span id="follow-date"></span></p></section>
     <section class="panel highlight"><h2>你上次來之後的新進展</h2><ul id="follow-new"></ul><button id="follow-read" type="button" class="quiet">標為已讀</button></section>

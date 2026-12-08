@@ -32,6 +32,7 @@ export function createMembership() {
       for (const listener of listeners) listener();
     },
     read: () => state,
+    signedIn: () => owner !== "browser",
     subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
     follow(topic) {
       state.followed[topic.id] = { seen: topic.dates.length, archived: false };
@@ -51,7 +52,7 @@ export function createMembership() {
     watch(topic, comment) {
       const key = topic.id + "/" + comment.id;
       if (!state.questions[key]) state.questions[key] = {
-        topicId: topic.id, id: comment.id, text: comment.text, remote: !comment.sample && !comment.local
+        topicId: topic.id, id: comment.id, text: comment.text, remote: !comment.sample && !comment.local, coverage: comment.coverage || ""
       };
       save();
     },
@@ -72,10 +73,12 @@ export function createMembership() {
 }
 
 export function watchStatus(question, publicComments) {
-  if (question.remote) return publicComments.get(question.topicId)?.find(item => item.id === question.id)?.aiReply ? "已回覆" : "處理中";
+  if (question.remote && publicComments.get(question.topicId)?.find(item => item.id === question.id)?.aiReply) return "已回覆";
   const status = readEditorialState(question.topicId)[question.id]?.status;
   if (status === "published") return "已補充";
   if (status === "archived") return "已結案";
+  if (question.coverage === "answered") return "已有報導回答";
+  if (question.coverage === "partial") return "部分回答 · 待追蹤";
   return "處理中";
 }
 
