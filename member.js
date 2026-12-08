@@ -1,4 +1,4 @@
-import { readEditorialState } from "./editor.js?v=demo-1";
+import { readEditorialState } from "./editor.js?v=verified-1";
 
 const storagePrefix = "news-radar-members-v1:";
 const channels = { instant: "即時", daily: "每日摘要", weekly: "每週摘要" };

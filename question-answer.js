@@ -58,18 +58,41 @@ const exampleRows = {
       "answered",
       "調整備貨是在商品送到門市前，依照需求減少過量配送。即期折扣則處理已經進到門市、快到期的商品。",
       1
-    ],
-    [
-      "我家附近的門市今天幾點開始打折？",
-      "not-found",
-      "這則報導談的是全家當時推出的即期折扣及供應鏈計畫，沒有提供特定門市今天的折扣時間。請查品牌的最新公告或詢問門市。",
-      1
     ]
   ]
 };
 
+const familyOffer = "全家「友善食光」：指定鮮食到期前 7 小時打 7 折。當日 17:00 到期的商品從 10:00 開始，當日 24:00 到期的商品從 17:00 開始。";
+const sevenOffer = "7-ELEVEN「i珍食」：10:00–17:00 為 65 折；19:00–19:59 為 8 折；20:00–隔日 03:00 為 65 折。適用時段依品項與到期時間，例如 10:00 起是當日 17:00 到期的指定鮮食。";
+const scheduleQuestion = "超商的即期食品什麼時候開始打折？";
+
+export function verifiedAnswer(topic, question) {
+  if (topic.id !== "food-waste") return null;
+  const text = question.normalize("NFKC").trim();
+  if (!/(什[麼么]時[候間]|何時|幾點|時間|時段|多久|幾小時|幾折|多少折)/.test(text) ||
+      !/(折扣|打折|優惠|友善食光|i珍食|幾折|多少折)/i.test(text) ||
+      !/(超商|便利商店|全家|family\s*mart|友善食光|7\s*[-‐–]?\s*(?:11|eleven)|小七|統一超商|i珍食|門市)/i.test(text) ||
+      /萊爾富|OK\s*超商|來來超商|減廢|報廢|差別|為什[麼么]|怎麼知道/.test(text)) return null;
+
+  const family = /全家|family\s*mart|友善食光/i.test(text);
+  const seven = /7\s*[-‐–]?\s*(?:11|eleven)|小七|統一超商|i珍食/i.test(text);
+  const offers = [];
+  if (family || !seven) offers.push([familyOffer, 2]);
+  if (seven || !family) offers.push([sevenOffer, 3]);
+  const asksAboutStock = /庫存|買得到|哪[間家]|附近|這家|那家|某家|特定門市/.test(text);
+  return {
+    coverage: asksAboutStock ? "partial" : "answered",
+    answer: offers.map(([answer]) => answer).join("\n\n") + "\n\n" +
+      (asksAboutStock ? "以上是品牌公告的優惠時段。指定門市當下有沒有貨，需另查門市庫存。" : "優惠限符合活動條件的品項，庫存以門市現場為準。"),
+    source: offers[0][1],
+    sources: offers.map(([, source]) => source),
+    verified: true
+  };
+}
+
 export function questionExamples(topic) {
   const examples = (exampleRows[topic.id] || []).map(([question, coverage, answer, source]) => ({ question, coverage, answer, source, example: true }));
+  if (topic.id === "food-waste") examples.unshift({ question: scheduleQuestion, ...verifiedAnswer(topic, scheduleQuestion) });
   if (topic.id === "drivers") examples.unshift({ question: topic.example, ...reportExample });
   return examples;
 }

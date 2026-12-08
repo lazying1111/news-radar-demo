@@ -1,5 +1,5 @@
-import { answerFromReports, coverageLabels, questionExamples, readReportAnswers } from "./question-answer.js?v=demo-1";
-import { readEditorialState } from "./editor.js?v=demo-1";
+import { answerFromReports, coverageLabels, questionExamples, readReportAnswers, verifiedAnswer } from "./question-answer.js?v=verified-1";
+import { readEditorialState } from "./editor.js?v=verified-1";
 
 const rootKey = "news-radar-discussion-v1";
 
@@ -30,7 +30,11 @@ export function startDiscussion(topic, member, loginToWatch) {
   const answerKey = key + ":answers";
   let answers = readReportAnswers(key);
   const examples = questionExamples(topic);
-  const answerFor = entry => answers[entry.id] || (entry.sample ? examples.find(item => item.question === entry.text) : null);
+  const answerFor = entry => {
+    const saved = answers[entry.id];
+    return (saved?.example && verifiedAnswer(topic, entry.text)) || saved ||
+      (entry.sample ? examples.find(item => item.question === entry.text) : null);
+  };
   const examplesBox = document.querySelector("#question-examples");
   for (const example of examples) {
     const button = node("button", example.question, "quiet");
@@ -123,15 +127,18 @@ export function startDiscussion(topic, member, loginToWatch) {
     }
     if (answer) {
       const panel = node("aside", "", "ai-reply");
-      const label = answer.example ? "報導對照 · 示範" : "AI 報導對照 · Claude";
+      const label = answer.verified ? "官方資料查證" : answer.example ? "報導對照 · 示範" : "AI 報導對照 · Claude";
       panel.append(node("b", label + "｜" + coverageLabels[answer.coverage]), node("p", answer.answer));
-      const source = topic.sources[answer.source - 1];
-      if (source) {
+      for (const number of answer.sources || [answer.source]) {
+        const source = topic.sources[number - 1];
+        if (!source) continue;
         const link = node("a", source[0] + " ↗");
         link.href = source[1];
         link.target = "_blank";
         link.rel = "noopener noreferrer";
-        panel.append("出處　", link);
+        const citation = node("div", "出處　");
+        citation.append(link);
+        panel.append(citation);
       }
       article.append(panel);
     } else if (pendingAnswers.has(entry.id)) {
@@ -170,7 +177,7 @@ export function startDiscussion(topic, member, loginToWatch) {
       linkedCommentShown = true;
     }
     document.querySelector("#comment-mode").textContent = cloud
-      ? "新留言會公開顯示。含問號的主留言會交給 Claude 比對報導，請勿填寫個人資料。"
+      ? "新留言會公開顯示。可查證的問題會先顯示官方資料，其他含問號的主留言會由 Claude 比對報導，請勿填寫個人資料。"
       : "讀者留言儲存在此瀏覽器。含問號的主留言會交給 Claude 比對報導，請勿填寫個人資料。追蹤問題時需登入。";
   }
 
@@ -183,6 +190,7 @@ export function startDiscussion(topic, member, loginToWatch) {
     try {
       const payload = { text, parentId: parent?.id || "", likeCount: 0 };
       const example = !parent && examples.find(item => item.question === text);
+      const directAnswer = !parent && (verifiedAnswer(topic, text) || example);
       let saved;
       if (cloud && !example && !parent?.local && !parent?.sample) {
         saved = { ...payload, id: (await cloud.post(payload)).id };
@@ -194,8 +202,8 @@ export function startDiscussion(topic, member, loginToWatch) {
       input.value = "";
       choose(null);
       status.textContent = parent ? "已送出回覆。" : "已送出留言。";
-      if (example) {
-        saveAnswer(saved, example);
+      if (directAnswer) {
+        saveAnswer(saved, directAnswer);
         render();
       } else if (!parent && /[？?]/.test(text)) void addAnswer(saved);
       else render();

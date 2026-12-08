@@ -1,10 +1,10 @@
 import { impactGuides } from "./impact-guides.js?v=1";
 import { photoFigure } from "./photos.js?v=reader-flow-1";
-import { createMembership, bindFollow, openMember, showPublicQa } from "./member.js?v=demo-1";
-import { openEditor } from "./editor.js?v=demo-1";
+import { createMembership, bindFollow, openMember, showPublicQa } from "./member.js?v=verified-1";
+import { openEditor } from "./editor.js?v=verified-1";
 import { firebaseConfig } from "./firebase-config.js";
-import { topics } from "./topics.js?v=demo-1";
-import { startDiscussion, firestoreDiscussion } from "./discussion.js?v=demo-1";
+import { topics } from "./topics.js?v=verified-1";
+import { startDiscussion, firestoreDiscussion } from "./discussion.js?v=verified-1";
 
 const params = new URLSearchParams(location.search);
 const legacy = { "#topics": "topics", "#story": "story", "#questions": "story" };

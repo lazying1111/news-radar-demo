@@ -1,4 +1,4 @@
-import { readReportAnswers } from "./question-answer.js?v=demo-1";
+import { readReportAnswers, verifiedAnswer } from "./question-answer.js?v=verified-1";
 
 const stateKey = topic => "news-radar-editor-v1:" + topic;
 const states = { new: "待分流", assigned: "待查核", published: "已整理成問答", archived: "已略過" };
@@ -85,7 +85,8 @@ export function openEditor(topics, topic) {
         source: "公開留言", context: item.aiReply || "公開留言已匯入，請核對原文後再決定下一步。", readOnly: true
       }))
     ].map(item => {
-      const report = answers[item.id];
+      const stored = answers[item.id];
+      const report = (stored?.example && verifiedAnswer(topic, item.text)) || stored;
       return report ? { ...item, report, context: report.answer, kind: { answered: "covered", partial: "gap", "not-found": "gap" }[report.coverage] || item.kind } : item;
     });
   };
@@ -136,7 +137,7 @@ export function openEditor(topics, topic) {
       button.append(
         node("span", [categories[category(item)], coverage[answer(item)], states[status(item)]].join(" · "), "queue-label"),
         node("strong", item.text),
-        node("small", item.source + (item.report?.example ? " · 報導對照示範" : item.report || aiCategory(item) ? " · Claude 建議" : "") + " · " + item.signals + (item.sample ? " 則示範訊號" : " 則互動訊號"))
+        node("small", item.source + (item.report?.verified ? " · 官方資料查證" : item.report?.example ? " · 報導對照示範" : item.report || aiCategory(item) ? " · Claude 建議" : "") + " · " + item.signals + (item.sample ? " 則示範訊號" : " 則互動訊號"))
       );
       button.addEventListener("click", () => {
         selected = item.id;
