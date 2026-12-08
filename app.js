@@ -339,7 +339,7 @@ async function connect() {
           setEntry("google");
           const destination = params.get("return");
           const watch = params.get("watch");
-          if (destination === "question" && /^[w-]{1,80}$/.test(watch || "")) {
+          if (destination === "question" && /^[A-Za-z0-9_-]{1,80}$/.test(watch || "")) {
             try { sessionStorage.setItem("news-radar-pending-question", topic.id + "/" + watch); } catch {}
             location.assign(href("story", topic.id, "#comment-" + watch));
           } else if (destination === "member") location.assign(href("member"));
