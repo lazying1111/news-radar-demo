@@ -1,4 +1,5 @@
-import { readReportAnswers, verifiedAnswer } from "./question-answer.js?v=verified-1";
+import { demoRows, editorCounts, visibleRows } from "./editor-simulation.js?v=1";
+import { readReportAnswers, verifiedAnswer } from "./question-answer.js?v=evidence-1";
 
 const stateKey = topic => "news-radar-editor-v1:" + topic;
 const states = { new: "待分流", assigned: "待查核", published: "已整理成問答", archived: "已略過" };
@@ -64,7 +65,13 @@ export function openEditor(topics, topic) {
   const selector = q("editor-topic");
   selector.replaceChildren(...topics.map(article => new Option(article.title, article.id)));
   selector.value = topic.id;
-  selector.addEventListener("change", () => location.assign("?page=editor&topic=" + encodeURIComponent(selector.value)));
+  const simulationToggle = q("editor-simulation");
+  simulationToggle.checked = new URLSearchParams(location.search).get("simulation") === "1";
+  selector.addEventListener("change", () => {
+    const query = new URLSearchParams({ page: "editor", topic: selector.value });
+    if (simulationToggle.checked) query.set("simulation", "1");
+    location.assign("?" + query);
+  });
   q("editor-story").href = "?page=story&topic=" + encodeURIComponent(topic.id) + "#questions";
   q("editor-myth").href = "?page=story&topic=" + encodeURIComponent(topic.id) + "#myths";
 
@@ -72,11 +79,14 @@ export function openEditor(topics, topic) {
   let selected = "";
   let shared = [];
   const sample = seeded(topic);
+  const simulation = demoRows(topic.id);
+  let limit = 12;
   const discussionKey = "news-radar-discussion-v1:" + topic.id;
   const rows = () => {
     const localData = read(discussionKey, {});
     const local = Array.isArray(localData.entries) ? localData.entries : [];
     const answers = readReportAnswers(discussionKey);
+    if (simulationToggle.checked) return simulation;
     return [
       ...sample,
       ...local.map(item => ({ ...item, kind: "review", signals: 1, source: "此瀏覽器留言", context: "請先核對報導是否足以回答。" })),
@@ -86,16 +96,17 @@ export function openEditor(topics, topic) {
       }))
     ].map(item => {
       const stored = answers[item.id];
-      const report = (stored?.example && verifiedAnswer(topic, item.text)) || stored;
+      const report = (!item.parentId && verifiedAnswer(topic, item.text)) || stored;
       return report ? { ...item, report, context: report.answer, kind: { answered: "covered", partial: "gap", "not-found": "gap" }[report.coverage] || item.kind } : item;
     });
   };
-  const status = item => saved[item.id]?.status || "new";
+  const status = item => saved[item.id]?.status || item.demoStatus || "new";
   const aiCategory = item => Object.hasOwn(categories, item.aiTriage?.category) ? item.aiTriage.category : null;
   const aiCoverage = item => Object.hasOwn(coverage, item.aiTriage?.coverage) ? item.aiTriage.coverage : null;
   const category = item => saved[item.id]?.category || aiCategory(item) || (item.kind === "covered" && item.sample ? "unclear" : suggestedCategory(item.text));
-  const answer = item => saved[item.id]?.coverage || item.report?.coverage || aiCoverage(item) || ({ covered: "answered", gap: "not-found" }[item.kind] || "unreviewed");
+  const answer = item => saved[item.id]?.coverage || item.demoCoverage || item.report?.coverage || aiCoverage(item) || ({ covered: "answered", gap: "not-found" }[item.kind] || "unreviewed");
   const form = q("editor-form");
+  const sourcesFor = item => [...topic.sources, ...(item?.report?.references || []).map(({ title, url }) => [title, url])];
 
   function refreshDraft() {
     const item = rows().find(entry => entry.id === selected);
@@ -111,26 +122,27 @@ export function openEditor(topics, topic) {
     q("case-private").textContent = item.readOnly
       ? "此處可做編輯整理。預覽回覆只保存在這個瀏覽器的編輯工作台。"
       : "示範回覆保存在這個瀏覽器，從讀者頁回看可對照對應的留言。";
-    q("case-disposition").value = work.status || "assigned";
-    q("case-source").replaceChildren(new Option("請選擇已核對來源", ""), ...topic.sources.map(([title, url]) => new Option(title, url)));
+    q("case-disposition").value = work.status || item.demoStatus || "assigned";
+    q("case-source").replaceChildren(new Option("請選擇已核對來源", ""), ...sourcesFor(item).map(([title, url]) => new Option(title, url)));
     q("case-source").value = work.source || "";
     q("case-note").value = work.text || "";
   }
 
   function render(updateCase = false) {
     const all = rows();
-    const visible = all.filter(item => {
-      const filter = q("queue-filter").value;
-      return (filter === "all" || status(item) === filter || item.kind === filter || category(item) === filter || answer(item) === filter)
-        && item.text.includes(q("queue-search").value.trim());
-    }).sort((a, b) => (status(a) === "new" ? 0 : 1) - (status(b) === "new" ? 0 : 1) || b.signals - a.signals);
-    q("editor-pending").textContent = all.filter(item => status(item) === "new").length;
-    q("editor-checking").textContent = all.filter(item => status(item) === "assigned").length;
-    q("editor-published").textContent = all.filter(item => status(item) === "published").length;
+    const visible = visibleRows(all, q("queue-filter").value, q("queue-search").value.trim(), status, category, answer);
+    const counts = editorCounts(all, status, answer);
+    q("editor-pending").textContent = counts.new;
+    q("editor-checking").textContent = counts.assigned;
+    q("editor-published").textContent = counts.published;
+    q("editor-total").textContent = "線索 " + counts.all + " 筆｜部分回答 " + counts.partial +
+      " 筆｜未找到 " + counts["not-found"] + " 筆｜已略過 " + counts.archived + " 筆";
+    q("editor-list-count").textContent = "顯示 " + Math.min(limit, visible.length) + "／" + visible.length + " 筆";
+    q("editor-more").hidden = visible.length <= limit;
     const first = selected;
     if (!all.some(item => item.id === selected)) selected = visible[0]?.id || all[0]?.id || "";
 
-    const queue = visible.map(item => {
+    const queue = visible.slice(0, limit).map(item => {
       const button = node("button", "", "queue-card quiet");
       button.type = "button";
       button.setAttribute("aria-pressed", String(item.id === selected));
@@ -150,7 +162,7 @@ export function openEditor(topics, topic) {
     q("editor-queue").replaceChildren(...(queue.length ? queue : [node("p", "這個條件沒有線索。")]));
     if (updateCase || first !== selected) refreshDraft();
 
-    const published = all.filter(item => status(item) === "published").map(item => {
+    const published = all.filter(item => saved[item.id]?.status === "published").map(item => {
       const entry = saved[item.id];
       const row = node("article", "", "editor-answer");
       const source = node("a", "核對來源 ↗");
@@ -160,7 +172,7 @@ export function openEditor(topics, topic) {
       row.append(node("h3", item.text), node("p", entry.text), source);
       return row;
     });
-    q("editor-preview").replaceChildren(...(published.length ? published : [node("p", "整理完成的問答會出現在這裡。")]));
+    q("editor-preview").replaceChildren(...(published.length ? published : [node("p", simulationToggle.checked ? "模擬的已整理筆數用於展示流程統計。在此儲存示範線索後，可預覽編輯回覆。" : "整理完成的問答會出現在這裡。")]));
   }
 
   window.addEventListener("storage", event => {
@@ -172,13 +184,26 @@ export function openEditor(topics, topic) {
       q("case-coverage").textContent = coverage[answer(item)];
     }
   });
-  q("queue-filter").addEventListener("change", () => render());
-  q("queue-search").addEventListener("input", () => render());
+  q("queue-filter").addEventListener("change", () => { limit = 12; render(); });
+  q("queue-search").addEventListener("input", () => { limit = 12; render(); });
+  q("editor-more").addEventListener("click", () => { limit += 12; render(); });
+  simulationToggle.addEventListener("change", () => {
+    const url = new URL(location.href);
+    if (simulationToggle.checked) url.searchParams.set("simulation", "1");
+    else url.searchParams.delete("simulation");
+    history.replaceState(null, "", url);
+    limit = 12;
+    selected = "";
+    q("queue-filter").value = "all";
+    q("queue-search").value = "";
+    q("editor-feedback").textContent = "";
+    render(true);
+  });
   q("case-suggest").addEventListener("click", () => {
     const item = rows().find(entry => entry.id === selected);
     if (item?.report) {
       q("case-note").value = item.report.answer;
-      q("case-source").value = topic.sources[item.report.source - 1]?.[1] || "";
+      q("case-source").value = item.report.references?.[0]?.url || topic.sources[item.report.source - 1]?.[1] || "";
       q("case-answer").value = answer(item);
     } else if (item?.kind === "covered") {
       q("case-note").value = item.context;
@@ -194,7 +219,7 @@ export function openEditor(topics, topic) {
     const text = q("case-note").value.trim();
     const source = q("case-source").value;
     const feedback = q("editor-feedback");
-    if (!text || (value === "published" && !topic.sources.some(([, url]) => url === source))) {
+    if (!text || (value === "published" && !sourcesFor(rows().find(item => item.id === selected)).some(([, url]) => url === source))) {
       feedback.textContent = "請填寫處理紀錄。整理成問答時，也要選一則核對過的來源。";
       return;
     }

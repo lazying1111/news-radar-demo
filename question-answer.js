@@ -1,3 +1,5 @@
+import { primaryAnswer } from "./evidence.js?v=evidence-1";
+
 export const coverageLabels = {
   answered: "報導已有回答",
   partial: "報導只回答一部分",
@@ -67,6 +69,8 @@ const sevenOffer = "7-ELEVEN「i珍食」：10:00–17:00 為 65 折；19:00–1
 const scheduleQuestion = "超商的即期食品什麼時候開始打折？";
 
 export function verifiedAnswer(topic, question) {
+  const official = primaryAnswer(topic.id, question);
+  if (official) return official;
   if (topic.id !== "food-waste") return null;
   const text = question.normalize("NFKC").trim();
   if (!/(什[麼么]時[候間]|何時|幾點|時間|時段|多久|幾小時|幾折|多少折)/.test(text) ||
@@ -93,6 +97,15 @@ export function verifiedAnswer(topic, question) {
 export function questionExamples(topic) {
   const examples = (exampleRows[topic.id] || []).map(([question, coverage, answer, source]) => ({ question, coverage, answer, source, example: true }));
   if (topic.id === "food-waste") examples.unshift({ question: scheduleQuestion, ...verifiedAnswer(topic, scheduleQuestion) });
+  if (topic.id === "marine-debris") {
+    const question = "海保署統計，2025 年有幾隻海龜擱淺？";
+    examples.unshift({ question, ...verifiedAnswer(topic, question) });
+  }
+  if (topic.id === "food-waste") {
+    const question = "2025 年全台回收多少廚餘？";
+    examples.push({ question, ...verifiedAnswer(topic, question) });
+  }
+  for (const item of examples) Object.assign(item, verifiedAnswer(topic, item.question) || {});
   if (topic.id === "drivers") examples.unshift({ question: topic.example, ...reportExample });
   return examples;
 }

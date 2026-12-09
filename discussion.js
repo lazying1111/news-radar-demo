@@ -1,5 +1,6 @@
-import { answerFromReports, coverageLabels, questionExamples, readReportAnswers, verifiedAnswer } from "./question-answer.js?v=verified-1";
-import { readEditorialState } from "./editor.js?v=verified-1";
+import { appendEvidence, topicEvidence } from "./evidence.js?v=evidence-1";
+import { answerFromReports, coverageLabels, questionExamples, readReportAnswers, verifiedAnswer } from "./question-answer.js?v=evidence-1";
+import { readEditorialState } from "./editor.js?v=evidence-1";
 
 const rootKey = "news-radar-discussion-v1";
 
@@ -32,7 +33,7 @@ export function startDiscussion(topic, member, loginToWatch) {
   const examples = questionExamples(topic);
   const answerFor = entry => {
     const saved = answers[entry.id];
-    return (saved?.example && verifiedAnswer(topic, entry.text)) || saved ||
+    return (!entry.parentId && verifiedAnswer(topic, entry.text)) || saved ||
       (entry.sample ? examples.find(item => item.question === entry.text) : null);
   };
   const examplesBox = document.querySelector("#question-examples");
@@ -129,17 +130,10 @@ export function startDiscussion(topic, member, loginToWatch) {
       const panel = node("aside", "", "ai-reply");
       const label = answer.verified ? "官方資料查證" : answer.example ? "報導對照 · 示範" : "AI 報導對照 · Claude";
       panel.append(node("b", label + "｜" + coverageLabels[answer.coverage]), node("p", answer.answer));
-      for (const number of answer.sources || [answer.source]) {
-        const source = topic.sources[number - 1];
-        if (!source) continue;
-        const link = node("a", source[0] + " ↗");
-        link.href = source[1];
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-        const citation = node("div", "出處　");
-        citation.append(link);
-        panel.append(citation);
-      }
+      const citations = (answer.sources || [answer.source]).map(number => topic.sources[number - 1])
+        .filter(Boolean).map(([title, url]) => ({ title, url }));
+      appendEvidence(panel, answer.references || citations);
+      if (!answer.verified && !answer.example) appendEvidence(panel, topicEvidence(topic.id).filter(item => !answer.references?.some(reference => reference.url === item.url)), { details: true });
       article.append(panel);
     } else if (pendingAnswers.has(entry.id)) {
       const loading = node("p", "正在比對既有報導…", "muted");
@@ -149,6 +143,7 @@ export function startDiscussion(topic, member, loginToWatch) {
     if (!answer && entry.aiReply) {
       const ai = node("aside", "", "ai-reply");
       ai.append(node("b", "AI 回覆 · Claude"), node("p", entry.aiReply));
+      appendEvidence(ai, topicEvidence(topic.id), { details: true });
       article.append(ai);
     }
     return article;
@@ -192,7 +187,7 @@ export function startDiscussion(topic, member, loginToWatch) {
       const example = !parent && examples.find(item => item.question === text);
       const directAnswer = !parent && (verifiedAnswer(topic, text) || example);
       let saved;
-      if (cloud && !example && !parent?.local && !parent?.sample) {
+      if (cloud && !directAnswer && !parent?.local && !parent?.sample) {
         saved = { ...payload, id: (await cloud.post(payload)).id };
         if (!remote.some(entry => entry.id === saved.id)) remote = [saved, ...remote];
       } else {

@@ -1,4 +1,5 @@
-import { readEditorialState } from "./editor.js?v=verified-1";
+import { appendEvidence, topicEvidence } from "./evidence.js?v=evidence-1";
+import { readEditorialState } from "./editor.js?v=evidence-1";
 
 const storagePrefix = "news-radar-members-v1:";
 const channels = { instant: "即時", daily: "每日摘要", weekly: "每週摘要" };
@@ -229,6 +230,7 @@ export function showPublicQa(topic, publicComments) {
   q("qa-list").replaceChildren(...entries.map(item => {
     const card = E("article", "", "panel");
     card.append(E("p", item.label, "eyebrow"), E("h2", item.text), E("p", item.reply), link("相關原始報導 ↗", item.source));
+    if (item.label === "AI 整理") appendEvidence(card, topicEvidence(topic.id), { details: true });
     return card;
   }));
 }

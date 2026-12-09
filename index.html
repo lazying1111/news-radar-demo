@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#ffffff">
 <title>新聞雷達｜三人行</title>
 <link rel="stylesheet" href="./style.css?v=impact-page-1">
-<script type="module" src="./app.js?v=verified-1"></script>
+<script type="module" src="./app.js?v=evidence-1"></script>
 </head>
 <body>
 <header class="wrap mast">
@@ -71,6 +71,7 @@
         <div id="impact-claude-result" role="status"></div>
       </div>
     </section>
+    <section class="panel" id="impact-evidence" aria-label="可對照的資料"></section>
     <p class="impact-source"><a id="impact-source">回理解包查看原始報導 ↗</a></p>
   </article>
 </template>
@@ -182,6 +183,8 @@
       <p>從讀者提問找出值得補報的線索，核對來源後整理成問答。</p></div>
       <div><label for="editor-topic">選擇專題</label><select id="editor-topic"></select></div>
     </header>
+    <p><label><input type="checkbox" id="editor-simulation"> 展示模式（72 筆模擬線索／篇）</label></p>
+    <p id="editor-total" class="muted"></p>
     <dl class="editor-stats">
       <div><dt>待分流</dt><dd id="editor-pending">0</dd></div>
       <div><dt>待查核</dt><dd id="editor-checking">0</dd></div>
@@ -199,7 +202,9 @@
           </select></label>
           <label>搜尋線索<input type="search" id="queue-search" placeholder="輸入留言關鍵字"></label>
         </div>
+        <p id="editor-list-count" class="muted" aria-live="polite"></p>
         <div id="editor-queue"></div>
+        <p><button type="button" class="quiet" id="editor-more" hidden>顯示更多線索</button></p>
       </section>
       <section class="panel case-panel" aria-labelledby="case-title">
         <p class="eyebrow"><span id="case-kind"></span> · <span id="case-coverage"></span> · <span id="case-state"></span></p>

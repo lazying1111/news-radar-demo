@@ -1,10 +1,11 @@
+import { appendEvidence, topicEvidence } from "./evidence.js?v=evidence-1";
 import { impactGuides } from "./impact-guides.js?v=1";
 import { photoFigure } from "./photos.js?v=reader-flow-1";
-import { createMembership, bindFollow, openMember, showPublicQa } from "./member.js?v=verified-1";
-import { openEditor } from "./editor.js?v=verified-1";
+import { createMembership, bindFollow, openMember, showPublicQa } from "./member.js?v=evidence-1";
+import { openEditor } from "./editor.js?v=evidence-1";
 import { firebaseConfig } from "./firebase-config.js";
-import { topics } from "./topics.js?v=verified-1";
-import { startDiscussion, firestoreDiscussion } from "./discussion.js?v=verified-1";
+import { topics } from "./topics.js?v=evidence-1";
+import { startDiscussion, firestoreDiscussion } from "./discussion.js?v=evidence-1";
 
 const params = new URLSearchParams(location.search);
 const legacy = { "#topics": "topics", "#story": "story", "#questions": "story" };
@@ -94,6 +95,7 @@ function showImpact() {
   pick("#impact-login").href = href("entry", topic.id) + "&return=impact";
   pick("#impact-source").href = href("story", topic.id, "#original");
   pick("#impact-photo").append(photoFigure(topic, "story-photo"));
+  appendEvidence(pick("#impact-evidence"), topicEvidence(topic.id), { details: true });
   for (const [title, explanation, example] of impactGuides[topic.id].dimensions) {
     const card = element("section", "");
     card.className = "panel impact-card";
