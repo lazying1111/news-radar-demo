@@ -1,5 +1,5 @@
 import { appendEvidence, topicEvidence } from "./evidence.js?v=evidence-1";
-import { impactGuides } from "./impact-guides.js?v=1";
+import { impactGuides } from "./impact-guides.js?v=examples-2";
 import { photoFigure } from "./photos.js?v=reader-flow-1";
 import { createMembership, bindFollow, openMember, showPublicQa } from "./member.js?v=auto-triage-1";
 import { openEditor } from "./editor.js?v=triage-6";
@@ -96,12 +96,6 @@ function showImpact() {
   pick("#impact-source").href = href("story", topic.id, "#original");
   pick("#impact-photo").append(photoFigure(topic, "story-photo"));
   appendEvidence(pick("#impact-evidence"), topicEvidence(topic.id), { details: true });
-  for (const [title, explanation, example] of impactGuides[topic.id].dimensions) {
-    const card = element("section", "");
-    card.className = "panel impact-card";
-    card.append(element("h2", title), element("p", explanation), element("p", example));
-    pick("#impact-dimensions").append(card);
-  }
 }
 
 function showTopics() {

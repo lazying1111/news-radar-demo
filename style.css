@@ -381,19 +381,9 @@ body { background: #fff; }
 }
 .impact-context-line strong { display: block; margin-bottom: .3em; }
 .impact-cover .photo-frame { aspect-ratio: 3 / 2; }
-.impact-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1rem;
-}
-.impact-card { margin: 0; border-top: 3px solid #96a480; }
-.impact-card:nth-child(2) { border-top-color: #d2aa75; }
-.impact-card:nth-child(3) { border-top-color: #b7a4ba; }
-.impact-card h2 { font-size: 1.25rem; }
-.impact-card p:last-child { margin-bottom: 0; }
 .impact-examples { margin: 1rem 0 1.5rem; }
 .impact-examples button { text-align: start; }
 #impact-claude-result section { margin-top: 1rem; }
 @media (max-width: 700px) {
-  .impact-cover, .impact-grid { grid-template-columns: 1fr; }
+  .impact-cover { grid-template-columns: 1fr; }
 }
