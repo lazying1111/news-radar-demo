@@ -1,5 +1,5 @@
 import { appendEvidence, topicEvidence } from "./evidence.js?v=evidence-1";
-import { readEditorialState } from "./editor.js?v=evidence-1";
+import { readEditorialState } from "./editor.js?v=editor-samples-1";
 
 const storagePrefix = "news-radar-members-v1:";
 const channels = { instant: "即時", daily: "每日摘要", weekly: "每週摘要" };
