@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#ffffff">
 <title>新聞雷達｜三人行</title>
 <link rel="stylesheet" href="./style.css?v=impact-page-1">
-<script type="module" src="./app.js?v=editor-samples-1"></script>
+<script type="module" src="./app.js?v=auto-triage-1"></script>
 </head>
 <body>
 <header class="wrap mast">
@@ -186,18 +186,19 @@
     <p><label><input type="checkbox" id="editor-simulation"> 展示模式（72 筆模擬線索／篇）</label></p>
     <p id="editor-total" class="muted"></p>
     <dl class="editor-stats">
-      <div><dt>待分流</dt><dd id="editor-pending">0</dd></div>
+      <div><dt>已有答案</dt><dd id="editor-covered">0</dd></div>
       <div><dt>待查核</dt><dd id="editor-checking">0</dd></div>
       <div><dt>已整理成問答</dt><dd id="editor-published">0</dd></div>
     </dl>
     <div class="editor-columns">
       <section class="panel" aria-labelledby="queue-title">
         <h2 id="queue-title">線索卡</h2>
-        <p class="muted">待分流優先，同狀態按訊號數排列。有 Claude 建議時會顯示來源，其他留言依關鍵字提示。最終由編輯確認。</p>
+        <p class="muted">Claude 會自動判讀留言類別和報導涵蓋程度。留言直接進入待查核，依互動訊號排序。</p>
+        <p id="editor-triage-note" class="muted" role="status"></p>
         <div class="editor-filters">
           <label>篩選<select id="queue-filter">
             <option value="all">全部線索</option><option value="gap">報導缺口</option><option value="covered">已有出處</option>
-            <option value="review">待人工判讀</option><option value="unclear">名詞不清</option><option value="sourcing">取材疑問</option><option value="experience">不同經驗</option><option value="missing">未涵蓋情境</option><option value="viewpoint">立場不同</option><option value="correction">內容錯誤</option><option value="answered">已有答案</option><option value="partial">部分回答</option><option value="not-found">本次未找到</option><option value="new">待分流</option><option value="assigned">待查核</option>
+            <option value="unclassified">其他回饋</option><option value="unclear">名詞不清</option><option value="sourcing">取材疑問</option><option value="experience">不同經驗</option><option value="missing">未涵蓋情境</option><option value="viewpoint">立場不同</option><option value="correction">內容錯誤</option><option value="answered">已有答案</option><option value="partial">部分回答</option><option value="not-found">本次未找到</option><option value="assigned">待查核</option>
             <option value="published">已整理成問答</option><option value="archived">已略過</option>
           </select></label>
           <label>搜尋線索<input type="search" id="queue-search" placeholder="輸入留言關鍵字"></label>
@@ -212,11 +213,11 @@
         <div class="case-context"><h3>線索與查核方向</h3><p id="case-context"></p><a id="editor-myth">對照讀者頁的常見誤解 ↗</a></div>
         <form id="editor-form">
           <div class="editor-filters">
-          <label for="case-category">回饋類別<select id="case-category"><option value="unclear">名詞不清</option><option value="sourcing">取材疑問</option><option value="experience">不同經驗</option><option value="missing">未涵蓋情境</option><option value="viewpoint">立場不同</option><option value="correction">內容錯誤</option><option value="unclassified">待判讀</option></select></label>
+          <label for="case-category">回饋類別<select id="case-category"><option value="unclear">名詞不清</option><option value="sourcing">取材疑問</option><option value="experience">不同經驗</option><option value="missing">未涵蓋情境</option><option value="viewpoint">立場不同</option><option value="correction">內容錯誤</option><option value="unclassified">其他回饋</option></select></label>
           <label for="case-answer">報導覆蓋<select id="case-answer"><option value="answered">已有答案</option><option value="partial">部分回答</option><option value="not-found">本次未找到</option><option value="unreviewed">待查核</option></select></label>
         </div>
         <label for="case-disposition">處理方式</label>
-          <select id="case-disposition"><option value="new">留在待分流</option><option value="assigned">列入待查核</option><option value="published">整理成問答預覽</option><option value="archived">略過並記下原因</option></select>
+          <select id="case-disposition"><option value="assigned">列入待查核</option><option value="published">整理成問答預覽</option><option value="archived">略過並記下原因</option></select>
           <label for="case-source">核對來源 · 問答必填</label>
           <select id="case-source"></select>
           <label for="case-note">回覆內容或處理紀錄</label>

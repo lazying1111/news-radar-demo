@@ -1,10 +1,10 @@
-import { demoRows, editorCounts, visibleRows } from "./editor-simulation.js?v=1";
+import { demoRows, editorCounts, visibleRows } from "./editor-simulation.js?v=auto-triage-1";
 import { readReportAnswers, verifiedAnswer } from "./question-answer.js?v=evidence-1";
 
 const stateKey = topic => "news-radar-editor-v1:" + topic;
-const states = { new: "待分流", assigned: "待查核", published: "已整理成問答", archived: "已略過" };
+const states = { assigned: "待查核", published: "已整理成問答", archived: "已略過" };
 
-const categories = { unclear: "名詞不清", sourcing: "取材疑問", experience: "不同經驗", missing: "未涵蓋情境", viewpoint: "立場不同", correction: "內容錯誤", unclassified: "待判讀" };
+const categories = { unclear: "名詞不清", sourcing: "取材疑問", experience: "不同經驗", missing: "未涵蓋情境", viewpoint: "立場不同", correction: "內容錯誤", unclassified: "其他回饋" };
 const coverage = { answered: "已有答案", partial: "部分回答", "not-found": "本次未找到", unreviewed: "待查核" };
 
 function suggestedCategory(text) {
@@ -109,6 +109,10 @@ export function openEditor(topics, topic) {
   let saved = readEditorialState(topic.id);
   let selected = "";
   let shared = [];
+  const triageKey = "news-radar-triage-v1:" + topic.id;
+  let triage = read(triageKey, {});
+  let triaging = false;
+  let retryAfter = 0;
   const sample = seeded(topic);
   const simulation = demoRows(topic.id);
   let limit = 12;
@@ -126,12 +130,19 @@ export function openEditor(topics, topic) {
         source: "公開留言", context: item.aiReply || "公開留言已匯入，請核對原文後再決定下一步。", readOnly: true
       }))
     ].map(item => {
+      const cached = triage[item.id];
+      if (!item.aiTriage && cached?.text === item.text) item = { ...item, aiTriage: cached.result };
       const stored = answers[item.id];
       const report = (!item.parentId && verifiedAnswer(topic, item.text)) || stored;
-      return report ? { ...item, report, context: report.answer, kind: { answered: "covered", partial: "gap", "not-found": "gap" }[report.coverage] || item.kind } : item;
+      const kind = { answered: "covered", partial: "gap", "not-found": "gap" };
+      if (report) return { ...item, report, context: report.answer, kind: kind[report.coverage] || item.kind };
+      return { ...item, kind: kind[item.aiTriage?.coverage] || item.kind };
     });
   };
-  const status = item => saved[item.id]?.status || item.demoStatus || "new";
+  const status = item => {
+    const value = saved[item.id]?.status || item.demoStatus;
+    return Object.hasOwn(states, value) ? value : "assigned";
+  };
   const aiCategory = item => Object.hasOwn(categories, item.aiTriage?.category) ? item.aiTriage.category : null;
   const aiCoverage = item => Object.hasOwn(coverage, item.aiTriage?.coverage) ? item.aiTriage.coverage : null;
   const category = item => saved[item.id]?.category || aiCategory(item) || item.demoCategory || (item.kind === "covered" && item.sample ? "unclear" : suggestedCategory(item.text));
@@ -153,7 +164,7 @@ export function openEditor(topics, topic) {
     q("case-private").textContent = item.readOnly
       ? "此處可做編輯整理。預覽回覆只保存在這個瀏覽器的編輯工作台。"
       : "示範回覆保存在這個瀏覽器，從讀者頁回看可對照對應的留言。";
-    q("case-disposition").value = work.status || item.demoStatus || "assigned";
+    q("case-disposition").value = status(item);
     q("case-source").replaceChildren(new Option("請選擇已核對來源", ""), ...sourcesFor(item).map(([title, url]) => new Option(title, url)));
     q("case-source").value = work.source || "";
     q("case-note").value = work.text || "";
@@ -163,9 +174,10 @@ export function openEditor(topics, topic) {
     const all = rows();
     const visible = visibleRows(all, q("queue-filter").value, q("queue-search").value.trim(), status, category, answer);
     const counts = editorCounts(all, status, answer);
-    q("editor-pending").textContent = counts.new;
+    q("editor-covered").textContent = all.filter(item => answer(item) === "answered").length;
     q("editor-checking").textContent = counts.assigned;
     q("editor-published").textContent = counts.published;
+    q("editor-triage-note").hidden = simulationToggle.checked;
     q("editor-total").textContent = "線索 " + counts.all + " 筆｜部分回答 " + counts.partial +
       " 筆｜未找到 " + counts["not-found"] + " 筆｜已略過 " + counts.archived + " 筆";
     q("editor-list-count").textContent = "顯示 " + Math.min(limit, visible.length) + "／" + visible.length + " 筆";
@@ -180,7 +192,7 @@ export function openEditor(topics, topic) {
       button.append(
         node("span", [categories[category(item)], coverage[answer(item)], states[status(item)]].join(" · "), "queue-label"),
         node("strong", item.text),
-        node("small", item.source + (item.report?.verified ? " · 官方資料查證" : item.report?.example ? " · 報導對照示範" : item.report || aiCategory(item) ? " · Claude 建議" : "") + " · " + item.signals + (item.sample ? " 則示範訊號" : " 則互動訊號"))
+        node("small", item.source + (item.report?.verified ? " · 官方資料查證" : item.report?.example ? " · 報導對照示範" : item.report ? " · Claude 回覆" : "") + (aiCategory(item) ? " · Claude 分流" : "") + " · " + item.signals + (item.sample ? " 則示範訊號" : " 則互動訊號"))
       );
       button.addEventListener("click", () => {
         selected = item.id;
@@ -206,14 +218,63 @@ export function openEditor(topics, topic) {
     q("editor-preview").replaceChildren(...(published.length ? published : [node("p", simulationToggle.checked ? "模擬的已整理筆數用於展示流程統計。在此儲存示範線索後，可預覽編輯回覆。" : "整理完成的問答會出現在這裡。")]));
   }
 
-  window.addEventListener("storage", event => {
-    if (event.key !== discussionKey && event.key !== discussionKey + ":answers") return;
-    render();
+  function syncCaseLabels() {
     const item = rows().find(entry => entry.id === selected);
-    if (item?.report) {
-      q("case-context").textContent = item.context;
-      q("case-coverage").textContent = coverage[answer(item)];
+    if (!item) return;
+    const previousCategory = q("case-kind").textContent;
+    const previousCoverage = q("case-coverage").textContent;
+    const type = category(item);
+    const result = answer(item);
+    if (categories[q("case-category").value] === previousCategory) q("case-category").value = type;
+    if (coverage[q("case-answer").value] === previousCoverage) q("case-answer").value = result;
+    q("case-kind").textContent = categories[type];
+    q("case-coverage").textContent = coverage[result];
+    q("case-context").textContent = item.context;
+  }
+
+  async function autoTriage() {
+    if (triaging || simulationToggle.checked || Date.now() < retryAfter) return;
+    const batch = rows().filter(item =>
+      !item.sample && !aiCategory(item) && item.text.trim() && item.text.length <= 500 &&
+      !/\b[\w.%+-]+@[\w.-]+\.[a-z]{2,}|(?:\+886|09)[\s-]*\d(?:[\s-]*\d){7,}|https?:\/\//i.test(item.text)
+    ).slice(0, 6);
+    if (!batch.length) return;
+
+    triaging = true;
+    try {
+      const response = await fetch("https://news-radar-claude.1234567890minnie.workers.dev/triage", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ topicId: topic.id, comments: batch.map(item => item.text) }),
+        signal: AbortSignal.timeout(20000)
+      });
+      if (!response.ok) throw new Error("Triage unavailable");
+      const { results } = await response.json();
+      if (!Array.isArray(results) || results.length !== batch.length ||
+          results.some(result => !Object.hasOwn(categories, result?.category) || !Object.hasOwn(coverage, result?.coverage))) {
+        throw new Error("Invalid triage response");
+      }
+      triage = { ...read(triageKey, {}), ...triage, ...Object.fromEntries(batch.map((item, index) =>
+        [item.id, { text: item.text, result: results[index] }])) };
+      try { localStorage.setItem(triageKey, JSON.stringify(triage)); } catch {}
+      q("editor-triage-note").textContent = "";
+      render();
+      syncCaseLabels();
+    } catch {
+      retryAfter = Date.now() + 60000;
+      q("editor-triage-note").textContent = "Claude 暫時無法分流部分留言，先依既有資料列入待查核。";
+    } finally {
+      triaging = false;
     }
+    if (!retryAfter || Date.now() >= retryAfter) void autoTriage();
+  }
+
+  window.addEventListener("storage", event => {
+    if (![discussionKey, discussionKey + ":answers", triageKey].includes(event.key)) return;
+    if (event.key === triageKey) triage = read(triageKey, {});
+    render();
+    syncCaseLabels();
+    void autoTriage();
   });
   q("queue-filter").addEventListener("change", () => { limit = 12; render(); });
   q("queue-search").addEventListener("input", () => { limit = 12; render(); });
@@ -229,6 +290,7 @@ export function openEditor(topics, topic) {
     q("queue-search").value = "";
     q("editor-feedback").textContent = "";
     render(true);
+    void autoTriage();
   });
   q("case-suggest").addEventListener("click", () => {
     const item = rows().find(entry => entry.id === selected);
@@ -265,8 +327,11 @@ export function openEditor(topics, topic) {
     }
   });
   render(true);
+  void autoTriage();
   return records => {
     shared = records;
     render();
+    syncCaseLabels();
+    void autoTriage();
   };
 }

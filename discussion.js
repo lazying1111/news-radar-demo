@@ -1,6 +1,6 @@
 import { appendEvidence, topicEvidence } from "./evidence.js?v=evidence-1";
 import { answerFromReports, coverageLabels, questionExamples, readReportAnswers, verifiedAnswer } from "./question-answer.js?v=evidence-1";
-import { readEditorialState } from "./editor.js?v=editor-samples-1";
+import { readEditorialState } from "./editor.js?v=auto-triage-1";
 
 const rootKey = "news-radar-discussion-v1";
 

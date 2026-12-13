@@ -1,11 +1,11 @@
 import { appendEvidence, topicEvidence } from "./evidence.js?v=evidence-1";
 import { impactGuides } from "./impact-guides.js?v=1";
 import { photoFigure } from "./photos.js?v=reader-flow-1";
-import { createMembership, bindFollow, openMember, showPublicQa } from "./member.js?v=editor-samples-1";
-import { openEditor } from "./editor.js?v=editor-samples-1";
+import { createMembership, bindFollow, openMember, showPublicQa } from "./member.js?v=auto-triage-1";
+import { openEditor } from "./editor.js?v=auto-triage-1";
 import { firebaseConfig } from "./firebase-config.js";
 import { topics } from "./topics.js?v=evidence-1";
-import { startDiscussion, firestoreDiscussion } from "./discussion.js?v=editor-samples-1";
+import { startDiscussion, firestoreDiscussion } from "./discussion.js?v=auto-triage-1";
 
 const params = new URLSearchParams(location.search);
 const legacy = { "#topics": "topics", "#story": "story", "#questions": "story" };

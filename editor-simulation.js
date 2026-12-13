@@ -4,7 +4,7 @@ const prompts = {
   "food-waste": ["全家幾點打折？", "2025 年全台回收多少廚餘？", "店與店的報廢量能比較嗎？", "怎麼知道折扣真的減廢？", "折扣時間是否依品項而異？", "備貨與折扣各處理什麼問題？"]
 };
 const angles = ["讀者提問", "追問統計口徑", "索取原始來源", "追問區域差異", "補充查核", "比較前後變化", "確認資料期間", "區分因果", "核對個案", "比較執行方式", "追問未回答處", "要求具體例子"];
-const steps = ["new", "new", "new", "assigned", "assigned", "published", "archived"];
+const steps = ["assigned", "assigned", "assigned", "assigned", "assigned", "published", "archived"];
 const outcomes = ["answered", "partial", "not-found", "unreviewed"];
 const actions = ["已找到來源，仍需核對原文。", "補查時間、地區與統計定義。", "找主管機關或原始報導交叉核對。", "排入待查核，補上原始資料。"];
 
@@ -51,6 +51,6 @@ export function visibleRows(rows, filter, search, status, category, coverage) {
   return rows.filter(row =>
     (filter === "all" || [status(row), row.kind, category(row), coverage(row)].includes(filter)) &&
     row.text.includes(search)
-  ).sort((first, second) => Number(status(second) === "new") - Number(status(first) === "new") ||
+  ).sort((first, second) => Number(status(second) === "assigned") - Number(status(first) === "assigned") ||
     second.signals - first.signals);
 }
