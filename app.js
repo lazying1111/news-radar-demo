@@ -2,7 +2,7 @@ import { appendEvidence, topicEvidence } from "./evidence.js?v=evidence-1";
 import { impactGuides } from "./impact-guides.js?v=1";
 import { photoFigure } from "./photos.js?v=reader-flow-1";
 import { createMembership, bindFollow, openMember, showPublicQa } from "./member.js?v=auto-triage-1";
-import { openEditor } from "./editor.js?v=auto-triage-1";
+import { openEditor } from "./editor.js?v=triage-6";
 import { firebaseConfig } from "./firebase-config.js";
 import { topics } from "./topics.js?v=evidence-1";
 import { startDiscussion, firestoreDiscussion } from "./discussion.js?v=auto-triage-1";

@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#ffffff">
 <title>新聞雷達｜三人行</title>
 <link rel="stylesheet" href="./style.css?v=impact-page-1">
-<script type="module" src="./app.js?v=auto-triage-1"></script>
+<script type="module" src="./app.js?v=triage-6"></script>
 </head>
 <body>
 <header class="wrap mast">
@@ -197,9 +197,16 @@
         <p id="editor-triage-note" class="muted" role="status"></p>
         <div class="editor-filters">
           <label>篩選<select id="queue-filter">
-            <option value="all">全部線索</option><option value="gap">報導缺口</option><option value="covered">已有出處</option>
-            <option value="unclassified">其他回饋</option><option value="unclear">名詞不清</option><option value="sourcing">取材疑問</option><option value="experience">不同經驗</option><option value="missing">未涵蓋情境</option><option value="viewpoint">立場不同</option><option value="correction">內容錯誤</option><option value="answered">已有答案</option><option value="partial">部分回答</option><option value="not-found">本次未找到</option><option value="assigned">待查核</option>
-            <option value="published">已整理成問答</option><option value="archived">已略過</option>
+            <option value="all">全部線索</option>
+            <optgroup label="回饋類別">
+              <option value="unclear">名詞不清</option><option value="sourcing">取材疑惑</option><option value="experience">不同經驗</option><option value="missing">未涵蓋情景</option><option value="viewpoint">立場不同</option><option value="correction">內容錯誤</option>
+            </optgroup>
+            <optgroup label="報導覆蓋">
+              <option value="gap">報導缺口</option><option value="covered">已有出處</option><option value="answered">已有答案</option><option value="partial">部分回答</option><option value="not-found">本次未找到</option>
+            </optgroup>
+            <optgroup label="處理進度">
+              <option value="uncategorized">待人工判讀</option><option value="assigned">待查核</option><option value="published">已整理成問答</option><option value="archived">已略過</option>
+            </optgroup>
           </select></label>
           <label>搜尋線索<input type="search" id="queue-search" placeholder="輸入留言關鍵字"></label>
         </div>
@@ -213,7 +220,7 @@
         <div class="case-context"><h3>線索與查核方向</h3><p id="case-context"></p><a id="editor-myth">對照讀者頁的常見誤解 ↗</a></div>
         <form id="editor-form">
           <div class="editor-filters">
-          <label for="case-category">回饋類別<select id="case-category"><option value="unclear">名詞不清</option><option value="sourcing">取材疑問</option><option value="experience">不同經驗</option><option value="missing">未涵蓋情境</option><option value="viewpoint">立場不同</option><option value="correction">內容錯誤</option><option value="unclassified">其他回饋</option></select></label>
+          <label for="case-category">回饋類別<select id="case-category"><option value="">請選擇類別</option><option value="unclear">名詞不清</option><option value="sourcing">取材疑惑</option><option value="experience">不同經驗</option><option value="missing">未涵蓋情景</option><option value="viewpoint">立場不同</option><option value="correction">內容錯誤</option></select></label>
           <label for="case-answer">報導覆蓋<select id="case-answer"><option value="answered">已有答案</option><option value="partial">部分回答</option><option value="not-found">本次未找到</option><option value="unreviewed">待查核</option></select></label>
         </div>
         <label for="case-disposition">處理方式</label>

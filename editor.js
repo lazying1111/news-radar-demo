@@ -4,8 +4,17 @@ import { readReportAnswers, verifiedAnswer } from "./question-answer.js?v=eviden
 const stateKey = topic => "news-radar-editor-v1:" + topic;
 const states = { assigned: "待查核", published: "已整理成問答", archived: "已略過" };
 
-const categories = { unclear: "名詞不清", sourcing: "取材疑問", experience: "不同經驗", missing: "未涵蓋情境", viewpoint: "立場不同", correction: "內容錯誤", unclassified: "其他回饋" };
+const categories = { unclear: "名詞不清", sourcing: "取材疑惑", experience: "不同經驗", missing: "未涵蓋情景", viewpoint: "立場不同", correction: "內容錯誤" };
 const coverage = { answered: "已有答案", partial: "部分回答", "not-found": "本次未找到", unreviewed: "待查核" };
+
+function categoryLabel(category) {
+  return categories[category] || "待人工判讀";
+}
+
+function hasTriage(result) {
+  return Object.hasOwn(coverage, result?.coverage) &&
+    (result.category === null || result.category === "unclassified" || Object.hasOwn(categories, result.category));
+}
 
 function suggestedCategory(text) {
   if (/錯誤|更正|有誤|寫錯/.test(text)) return "correction";
@@ -14,7 +23,7 @@ function suggestedCategory(text) {
   if (/來源|出處|依據|怎麼統計|在哪裡能/.test(text)) return "sourcing";
   if (/我遇過|我的經驗|我搭過|我看過/.test(text)) return "experience";
   if (/哪些|哪裡|有沒有|怎麼知道|如果/.test(text)) return "missing";
-  return "unclassified";
+  return null;
 }
 
 const examples = {
@@ -145,7 +154,13 @@ export function openEditor(topics, topic) {
   };
   const aiCategory = item => Object.hasOwn(categories, item.aiTriage?.category) ? item.aiTriage.category : null;
   const aiCoverage = item => Object.hasOwn(coverage, item.aiTriage?.coverage) ? item.aiTriage.coverage : null;
-  const category = item => saved[item.id]?.category || aiCategory(item) || item.demoCategory || (item.kind === "covered" && item.sample ? "unclear" : suggestedCategory(item.text));
+  const category = item => {
+    const savedCategory = saved[item.id]?.category;
+    if (savedCategory === "" || savedCategory === "unclassified") return null;
+    if (Object.hasOwn(categories, savedCategory)) return savedCategory;
+    if (hasTriage(item.aiTriage)) return aiCategory(item);
+    return item.demoCategory || (item.kind === "covered" && item.sample ? "unclear" : suggestedCategory(item.text));
+  };
   const answer = item => saved[item.id]?.coverage || item.report?.coverage || item.demoCoverage || aiCoverage(item) || ({ covered: "answered", gap: "not-found" }[item.kind] || "unreviewed");
   const form = q("editor-form");
   const sourcesFor = item => [...topic.sources, ...(item?.report?.references || []).map(({ title, url }) => [title, url])];
@@ -157,9 +172,9 @@ export function openEditor(topics, topic) {
     q("case-title").textContent = item.text;
     q("case-context").textContent = item.context;
     q("case-state").textContent = states[status(item)];
-    q("case-kind").textContent = categories[category(item)];
+    q("case-kind").textContent = categoryLabel(category(item));
     q("case-coverage").textContent = coverage[answer(item)];
-    q("case-category").value = category(item);
+    q("case-category").value = category(item) ?? "";
     q("case-answer").value = answer(item);
     q("case-private").textContent = item.readOnly
       ? "此處可做編輯整理。預覽回覆只保存在這個瀏覽器的編輯工作台。"
@@ -172,7 +187,7 @@ export function openEditor(topics, topic) {
 
   function render(updateCase = false) {
     const all = rows();
-    const visible = visibleRows(all, q("queue-filter").value, q("queue-search").value.trim(), status, category, answer);
+    const visible = visibleRows(all, q("queue-filter").value, q("queue-search").value.trim(), status, item => category(item) ?? "uncategorized", answer);
     const counts = editorCounts(all, status, answer);
     q("editor-covered").textContent = all.filter(item => answer(item) === "answered").length;
     q("editor-checking").textContent = counts.assigned;
@@ -190,7 +205,7 @@ export function openEditor(topics, topic) {
       button.type = "button";
       button.setAttribute("aria-pressed", String(item.id === selected));
       button.append(
-        node("span", [categories[category(item)], coverage[answer(item)], states[status(item)]].join(" · "), "queue-label"),
+        node("span", [categoryLabel(category(item)), coverage[answer(item)], states[status(item)]].join(" · "), "queue-label"),
         node("strong", item.text),
         node("small", item.source + (item.report?.verified ? " · 官方資料查證" : item.report?.example ? " · 報導對照示範" : item.report ? " · Claude 回覆" : "") + (aiCategory(item) ? " · Claude 分流" : "") + " · " + item.signals + (item.sample ? " 則示範訊號" : " 則互動訊號"))
       );
@@ -225,9 +240,9 @@ export function openEditor(topics, topic) {
     const previousCoverage = q("case-coverage").textContent;
     const type = category(item);
     const result = answer(item);
-    if (categories[q("case-category").value] === previousCategory) q("case-category").value = type;
+    if (categoryLabel(q("case-category").value) === previousCategory) q("case-category").value = type ?? "";
     if (coverage[q("case-answer").value] === previousCoverage) q("case-answer").value = result;
-    q("case-kind").textContent = categories[type];
+    q("case-kind").textContent = categoryLabel(type);
     q("case-coverage").textContent = coverage[result];
     q("case-context").textContent = item.context;
   }
@@ -235,7 +250,7 @@ export function openEditor(topics, topic) {
   async function autoTriage() {
     if (triaging || simulationToggle.checked || Date.now() < retryAfter) return;
     const batch = rows().filter(item =>
-      !item.sample && !aiCategory(item) && item.text.trim() && item.text.length <= 500 &&
+      !item.sample && !hasTriage(item.aiTriage) && item.text.trim() && item.text.length <= 500 &&
       !/\b[\w.%+-]+@[\w.-]+\.[a-z]{2,}|(?:\+886|09)[\s-]*\d(?:[\s-]*\d){7,}|https?:\/\//i.test(item.text)
     ).slice(0, 6);
     if (!batch.length) return;
@@ -251,7 +266,7 @@ export function openEditor(topics, topic) {
       if (!response.ok) throw new Error("Triage unavailable");
       const { results } = await response.json();
       if (!Array.isArray(results) || results.length !== batch.length ||
-          results.some(result => !Object.hasOwn(categories, result?.category) || !Object.hasOwn(coverage, result?.coverage))) {
+          results.some(result => !hasTriage(result))) {
         throw new Error("Invalid triage response");
       }
       triage = { ...read(triageKey, {}), ...triage, ...Object.fromEntries(batch.map((item, index) =>
