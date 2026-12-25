@@ -7,3 +7,6 @@ workers_dev = true
 binding = "QUOTA"
 database_name = "news-radar-claude-quota"
 database_id = "f4a1a273-de17-4abe-a509-a2533b4b1299"
+
+[triggers]
+crons = ["*/5 * * * *"]

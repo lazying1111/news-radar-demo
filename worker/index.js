@@ -134,8 +134,11 @@ async function answerQuestion(request, env, topic, question, reply) {
   }
 }
 
+import { potmate, potTick } from "./potmate.mjs";
 export default {
+  async scheduled(controller, env) { await potTick(env); },
   async fetch(request, env) {
+    if(new URL(request.url).pathname.startsWith("/potmate/")) return potmate(request,env).catch(()=>new Response(null,{status:503}));
     const origin = request.headers.get("origin");
     if (origin !== siteOrigin) return new Response(null, { status: 403 });
     const headers = {
